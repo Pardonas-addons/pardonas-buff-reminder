@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Fixed
+- Eating while the Well Fed expiry warning is shown now shows the eating countdown instead of hiding the line
 
 ## 1.6.1-beta1 – 2026-11-28
 ### Added

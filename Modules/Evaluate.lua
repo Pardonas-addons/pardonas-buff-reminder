@@ -184,11 +184,20 @@ function Evaluate()
                 end
             end
             -- Warnung vor Ablauf: Buff vorhanden, läuft aber bald ab (kein Ton, keine Chatmeldung)
+            -- Isst der Spieler, während Well Fed noch im Ablauf-Fenster ist, wird statt der
+            -- Ablauf-Zeile der Ess-Countdown in der normalen Liste gezeigt (wie bei fehlendem
+            -- Well Fed): keine Chatmeldung, kein Ton, kein expiryEnd, nicht in expList. Über
+            -- shownKeys kommt nach dem Aufstehen die Fehlt-Zeile ohne erneute Meldung; ist Well
+            -- Fed noch im Fenster, folgt wieder die Ablauf-Zeile, sonst verschwindet die Zeile.
+            -- Außerhalb des Ablauf-Fensters zeigt Essen bei vorhandenem Well Fed nichts.
             e.expiryEnd, e.expiryCharges = nil, nil
-            if expOn and relevant and missing[e.key] == false and not e.groupActive and not eating
+            if expOn and relevant and missing[e.key] == false and not e.groupActive
                 and Expiry.Eligible(e) and not MuteRemaining(e.key) and not Mute.Hides(e, hush) then
                 local left = Expiry.Left(e, scan)
-                if left then
+                if left and eating then
+                    e.expiryCharges = nil
+                    list[#list + 1] = e
+                elseif left then
                     e.expiryEnd = now + left
                     expList[#expList + 1] = e
                 end
