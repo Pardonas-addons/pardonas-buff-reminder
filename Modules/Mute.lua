@@ -141,7 +141,10 @@ end
 
 ---------------------------------------------------------------------------
 -- Ruhe in Rastgebieten: bei IsResting() keine Zeilen, keine Chatwarnungen, kein Ton; Vorrats-
--- Zeilen bleiben, wenn db.quietRestedSupplies an ist (Standard an). Ausgelöst über
+-- Zeilen bleiben, wenn db.quietRestedSupplies an ist (Standard an). Ausgenommen sind Zauberrang-
+-- Zeilen (kind "rank"): sie erscheinen auch im Rastgebiet wie gewohnt (außerhalb des Kampfes sofort,
+-- neue Zeile mit Chatzeile und Ton, "(2x)" ohne Ton); nur "Alles stummschalten" blendet sie aus.
+-- Der Schalter ist in jedem Build ohne Nutzerwert aus (Cfg.OFF_EXP in Core.lua). Ausgelöst über
 -- PLAYER_UPDATE_RESTING (Supply.EVENTS, abgesichert registriert) sowie ZONE_CHANGED_NEW_AREA und
 -- PLAYER_ENTERING_WORLD (werten ohnehin neu aus).
 ---------------------------------------------------------------------------
@@ -153,11 +156,11 @@ function Mute.QuietSupplies()
     return not db or db.quietRestedSupplies ~= false
 end
 
--- Zeile e unterdrücken? Rückgabe: nil = zeigen, "all" = Alles stummschalten, "rested" = Rastgebiet.
--- state = Mute.EvalState() (einmal je Evaluate)
+-- Zeile e unterdrücken? Rückgabe: nil = zeigen, "all" = Alles stummschalten, "rested" = Rastgebiet
+-- (nie für Zauberrang-Zeilen). state = Mute.EvalState() (einmal je Evaluate)
 function Mute.Hides(e, state)
     if state.all then return "all" end
-    if state.rested and not (state.supplies and Supply.IsSupply(e)) then return "rested" end
+    if state.rested and e.kind ~= "rank" and not (state.supplies and Supply.IsSupply(e)) then return "rested" end
     return nil
 end
 

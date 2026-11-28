@@ -150,11 +150,22 @@ Cfg.RELEASED_EXP = {
     expRestock = true,
 }
 
--- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, experimentelle
--- (expPet, expGroup, expBlessings, expRanks, expMuteAll, expQuietRested) in Test-Builds an, in Release-Versionen aus
+-- Experimentelle Schalter, die ohne Nutzerwert in JEDEM Build aus sind (auch Entwickler-, Alpha-
+-- und Beta-Builds; Ausnahme von "beta-Funktionen in Test-Builds an"): nur ein ausdrückliches
+-- db[key] = true schaltet sie ein. In den Einstellungen tragen sie weiter das "(beta)"-Etikett.
+Cfg.OFF_EXP = {
+    expQuietRested = true,
+}
+
+-- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
+-- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll) in Test-Builds an,
+-- in Release-Versionen aus. /br debug zeigt den Wert von ExpOn, also den wirksamen Zustand.
 local function ExpOn(key)
     local v = db and db[key]
-    if v == nil then return Cfg.RELEASED_EXP[key] == true or IsTestBuild() end
+    if v == nil then
+        if Cfg.OFF_EXP[key] then return false end
+        return Cfg.RELEASED_EXP[key] == true or IsTestBuild()
+    end
     return v and true or false
 end
 

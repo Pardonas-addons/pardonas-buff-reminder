@@ -5,9 +5,11 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+
+## 1.6.1-beta1 – 2026-11-28
 ### Added
 - Mute all reminders for 5, 15 or 60 minutes or the whole session – from the right-click menu, the Pardona minimap menu or with /br mute (beta)
-- Quiet in rested areas: no reminders in inns and cities, supplies can still be shown (beta)
+- Quiet in rested areas: no reminders in inns and cities, supplies can still be shown and spell rank warnings still show. Off by default, also in beta versions (beta)
 ### Changed
 - Low spell rank warning: a low rank cast outside of combat is reported right away; ranks cast in combat still show after the fight (beta)
 ### Fixed
