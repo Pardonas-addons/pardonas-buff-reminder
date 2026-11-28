@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Einblendung: Anker und Warnzeilen (Secure Buttons), Layout, Klicks auf Warnungen.
--- Abhängigkeiten (beim Laden): Core.lua, Items.lua, Detect.lua
+-- Abhängigkeiten (beim Laden): Core.lua, Items.lua, Detect.lua, Usable.lua
 
 local ADDON_NAME, ns = ...
 
@@ -20,6 +20,7 @@ local Demo = ns.Demo
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
+local Usable = ns.Usable
 local SpellIcon = ns.SpellIcon
 -- aus Items.lua
 local ItemName = ns.ItemName
@@ -403,6 +404,8 @@ function Display.GetRow(i)
             end
             if self.entry.groupActive then GameTooltip:AddLine(Group.MissingNames(self.entry), 1, 1, 1) end
             if self.hintText then GameTooltip:AddLine(self.hintText, 0.7, 0.7, 0.7) end
+            -- nicht wirkbar (expUsable): Grund als graue Zeile (Stile ohne Hinweiszeile)
+            if self.usableText then GameTooltip:AddLine(self.usableText, 0.5, 0.5, 0.5) end
         end
         if self.entry.kind == "pet" then
             Pet.AddTooltip(self)   -- Laune, Ernährung, Klick-Hinweise
@@ -593,6 +596,8 @@ function Display.ShowRows(list, dragMode, expFrom)
         rows[i].expiryRow = nil
         Display.SetRowAction(rows[i], nil)
     end
+    -- nicht wirkbare Zauber (expUsable): Optik setzen bzw. zurücksetzen, vor der Tastenbelegung
+    Usable.Refresh(true)
     Display.SyncPulse(#list)
     Keybind.Update(#list)
     if #list > 0 then

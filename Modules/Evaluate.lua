@@ -256,6 +256,7 @@ end
 local function StartTest()
     if InCombatLockdown() then Print(L.COMBAT); return end
     testUntil = GetTime() + 5
+    ns.Usable.testUntil = testUntil   -- nicht wirkbar (expUsable): Beispiel-Zustände in den Testzeilen
     PlayAlertSound()
     Evaluate()
 end

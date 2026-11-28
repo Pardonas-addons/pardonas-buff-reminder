@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Added
+- Lines show when a spell cannot be cast right now: icon in the color of the missing resource, grey icon for a missing reagent, cooldown countdown; the use key skips such lines (beta)
 ### Fixed
 - Eating while the Well Fed expiry warning is shown now shows the eating countdown instead of hiding the line
 

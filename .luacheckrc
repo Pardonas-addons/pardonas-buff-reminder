@@ -52,6 +52,7 @@ read_globals = {
     "LibStub",
     "UIParent",
     "SOUNDKIT",
+    "PowerBarColor",   -- resource colors (unavailable-spell tint; checked at runtime)
     -- functions
     "GetAddOnInfo",
     "GetAddOnMetadata",

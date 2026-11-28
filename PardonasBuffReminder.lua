@@ -32,6 +32,7 @@ local Supply = ns.Supply
 local Ranks = ns.Ranks
 local Mute = ns.Mute
 local Restock = ns.Restock
+local Usable = ns.Usable
 local entries = ns.entries
 local reagentEntries = ns.reagentEntries
 local knownCache = ns.knownCache
@@ -263,7 +264,9 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         Pet.RegisterEvents(self, SafeRegisterEvent)   -- Tier: UNIT_PET, Laune (nur Jäger)
         Supply.RegisterEvents(self, SafeRegisterEvent)   -- Vorräte: Ruhebereich, Händler, Bank
         Restock.RegisterEvents(self, SafeRegisterEvent)  -- Auffüllen: Händlerliste, Gold
-        C_Timer.NewTicker(1, Evaluate)
+        Usable.RegisterEvents(SafeRegisterEvent)         -- nicht wirkbar: eigener Frame (Mana, Abklingzeit)
+        -- 1-s-Ticker: Prüfung; danach Abklingzeit-Text der nicht wirkbaren Zeilen (auch im Kampf)
+        C_Timer.NewTicker(1, function() Evaluate(); Usable.Tick() end)
         return
     end
 
@@ -508,6 +511,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(Style.DebugLine())
         dprint(Ranks.DebugLine())
         dprint(Mute.DebugLine())
+        dprint(Usable.DebugLine())
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),
             tostring(db.locale)))
         for _, line in ipairs(Cfg.LibDiagLines()) do dprint(line) end
@@ -540,7 +544,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         db.expGroup, db.expReagents, db.expExpiry, db.expConsumables, db.expWeaponItems = nil, nil, nil, nil, nil
         db.expVariantMenu, db.expBlessings, db.expTracking = nil, nil, nil
         db.expElixirs, db.expScrolls, db.expPet, db.expRestock, db.expRanks = nil, nil, nil, nil, nil
-        db.expMuteAll, db.expQuietRested = nil, nil
+        db.expMuteAll, db.expQuietRested, db.expUsable = nil, nil, nil
         cdb.trackSet = nil                        -- Verfolgungen wieder Vorgabe
         cdb.petUnhappyOnly, cdb.petNoFoodWarn, cdb.demon = nil, nil, nil   -- Tier: Vorgaben
         cdb.ammoMin, cdb.shardMin, cdb.petFoodMin = nil, nil, nil   -- Vorräte: Standard-Mindestmengen

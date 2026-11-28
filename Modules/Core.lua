@@ -27,6 +27,7 @@ local Supply = {}    -- Vorräte: Munition, Seelensplitter, Tierfutter, eigene I
 local Restock = {}   -- Auffüllen beim Händler: Fenster "Auffüllen"
 local Ranks = {}     -- Warnung bei niedrigen Zauberrängen (experimentell)
 local Mute = {}      -- Alles stummschalten, Ruhe in Rastgebieten (experimentell)
+local Usable = {}    -- Zeilen, deren Zauber gerade nicht wirkbar ist (experimentell)
 
 ---------------------------------------------------------------------------
 -- Texte
@@ -158,7 +159,7 @@ Cfg.OFF_EXP = {
 }
 
 -- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
--- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll) in Test-Builds an,
+-- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll, expUsable) in Test-Builds an,
 -- in Release-Versionen aus. /br debug zeigt den Wert von ExpOn, also den wirksamen Zustand.
 local function ExpOn(key)
     local v = db and db[key]
@@ -218,6 +219,7 @@ ns.Supply = Supply
 ns.Restock = Restock
 ns.Ranks = Ranks
 ns.Mute = Mute
+ns.Usable = Usable
 ns.entries = entries
 ns.reagentEntries = reagentEntries
 ns.knownCache = knownCache

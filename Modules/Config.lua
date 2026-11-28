@@ -1084,7 +1084,7 @@ function Cfg.BuildDisplayTab()
 end
 
 -- Tab "Anzeige", unten: Alles stummschalten (beta), Ruhe in Rastgebieten (beta) mit "Vorräte
--- trotzdem anzeigen", Fußzeile "(beta) = …". Rückgabe: neues y
+-- trotzdem anzeigen", Nicht wirkbare Zauber anzeigen (beta), Fußzeile "(beta) = …". Rückgabe: neues y
 function Cfg.BuildQuietSection(p, y)
     config.expMuteAllCB = Cfg.MakeBetaCheck(p, L.EXP_MUTE_ALL, 16, y, function(self)
         db.expMuteAll = self:GetChecked() and true or false
@@ -1115,7 +1115,20 @@ function Cfg.BuildQuietSection(p, y)
         NoteDeferred()
         Evaluate()
     end)
-    y = y - 26
+    y = y - 30
+    -- Nicht wirkbare Zauber anzeigen (Usable.lua): nur Optik, wirkt sofort (auch im Kampf)
+    config.expUsableCB = Cfg.MakeBetaCheck(p, L.EXP_USABLE, 16, y, function(self)
+        db.expUsable = self:GetChecked() and true or false
+        ns.Usable.Refresh()
+        RefreshConfig()
+    end)
+    y = y - 24
+    note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", 44, y)
+    note:SetWidth(Cfg.WIDTH - 60)
+    note:SetJustifyH("LEFT")
+    note:SetText(L.USABLE_NOTE)
+    y = y - 32
     return (Cfg.AddFooter(p, y))
 end
 
@@ -1127,6 +1140,7 @@ function Cfg.RefreshQuiet()
     config.expQuietCB:SetChecked(quiet)
     config.quietSuppliesCB:SetChecked(db.quietRestedSupplies ~= false)
     Cfg.SetCheckEnabled(config.quietSuppliesCB, quiet)
+    config.expUsableCB:SetChecked(ExpOn("expUsable"))
 end
 
 -- Tab "Klassenbuffs": Liste (mit Talent-Hinweisen) + Variantenmenü. Alles unter der Liste
