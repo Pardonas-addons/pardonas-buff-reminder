@@ -31,6 +31,7 @@ Modules\Expiry.lua
 Modules\Elixirs.lua
 Modules\Pet.lua
 Modules\Supply.lua
+Modules\Mute.lua
 Modules\Restock.lua
 Modules\Style.lua
 Modules\Display.lua

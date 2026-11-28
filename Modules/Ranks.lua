@@ -1,5 +1,6 @@
 -- Pardona's Buff Reminder – Warnung bei niedrigen Zauberrängen (Schalter expRanks, beta): erkennt
--- gewirkte niedrigere Ränge, zeigt sie nach dem Kampf als Zeile, Akzeptieren und Ersetzen auf den Aktionsleisten.
+-- gewirkte niedrigere Ränge, zeigt sie als Zeile (außerhalb des Kampfes sofort, sonst nach dem Kampf),
+-- Akzeptieren und Ersetzen auf den Aktionsleisten.
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)
 
 local ADDON_NAME, ns = ...
@@ -26,8 +27,13 @@ ns.OnDB(function(_, newCdb) cdb = newCdb end)
 --   C_Spell.GetSpellSubtext (erste Ziffernfolge, lokalisiert "Rank 3" / "Rang 3"). Niedriger Rang
 --   nur, wenn beide Zahlen lesbar sind und der höchste Rang größer ist; alles andere wird ignoriert.
 --   Ranks.pending : Zaubername -> { name, id, rank, best, bestRank, count } (nur Sitzung)
---   Ranks.shown   : sichtbar nach dem Kampf (PLAYER_REGEN_ENABLED übernimmt pending); je Eintrag
---                   .entry = Zeilen-Eintrag { key = "rank_<Name>", kind = "rank", rankInfo }
+--   Ranks.shown   : sichtbare Einträge; je Eintrag .entry = Zeilen-Eintrag
+--                   { key = "rank_<Name>", kind = "rank", rankInfo }
+--   Außerhalb des Kampfes gewirkt (InCombatLockdown() und UnitAffectingCombat("player") beide
+--   false): sofort nach shown (Ranks.OnCast -> Ranks.OnCombatEnd), Evaluate zeigt die Zeile mit
+--   Chatzeile und Ton. Im Kampf gewirkt: in pending, PLAYER_REGEN_ENABLED übernimmt nach shown.
+--   Steht der Zauber schon in shown, zählt nur count weiter (Zeile bleibt in shownKeys: kein Ton,
+--   keine neue Chatzeile; ShowRows setzt den Text neu).
 --   cdb.rankAccept[id] = true      : genau dieser Rang akzeptiert
 --   cdb.rankAcceptAll[Name] = id   : alle Ränge des Zaubers akzeptiert (ID für Icon/Anzeige)
 -- Die Zeile hat keine Secure-Aktion: Linksklick schließt sie über PostClick (wie bei den Vorräten).
@@ -63,7 +69,17 @@ function Ranks.Accepted(id, name)
         or (cdb.rankAcceptAll and cdb.rankAcceptAll[name] ~= nil) or false
 end
 
--- UNIT_SPELLCAST_SUCCEEDED (Spieler): niedrigen Rang sammeln; angezeigt wird nach dem Kampf
+-- Außerhalb des Kampfes? Beide Prüfungen müssen lesbar "nein" sagen (sonst: wie im Kampf)
+function Ranks.OutOfCombat()
+    if InCombatLockdown() then return false end
+    if type(UnitAffectingCombat) ~= "function" then return true end
+    local ok, c = pcall(UnitAffectingCombat, "player")
+    if not ok or IsSecret(c) then return false end
+    return not c
+end
+
+-- UNIT_SPELLCAST_SUCCEEDED (Spieler): niedrigen Rang sammeln; außerhalb des Kampfes sofort sichtbar
+-- (Evaluate folgt im Event-Handler), im Kampf erst bei PLAYER_REGEN_ENABLED
 function Ranks.OnCast(id)
     if not cdb or not ExpOn("expRanks") then return end
     if id == nil or IsSecret(id) or type(id) ~= "number" then return end
@@ -81,9 +97,11 @@ function Ranks.OnCast(id)
     else
         Ranks.pending[name] = { name = name, id = id, rank = rank, best = best, bestRank = bestRank, count = 1 }
     end
+    if Ranks.OutOfCombat() then Ranks.OnCombatEnd() end
 end
 
--- PLAYER_REGEN_ENABLED: gesammelte Einträge sichtbar machen (pending leeren). Steht der Zauber
+-- PLAYER_REGEN_ENABLED (bzw. Cast außerhalb des Kampfes): gesammelte Einträge sichtbar machen
+-- (pending leeren). Steht der Zauber
 -- schon in der Liste, gilt der zuletzt gewirkte Rang und die Anzahl zählt weiter.
 function Ranks.OnCombatEnd()
     if not next(Ranks.pending) then return end
@@ -126,27 +144,71 @@ function Ranks.Icon(e)
     return SpellIcon(e.rankInfo.best) or SpellIcon(e.rankInfo.id) or FALLBACK_ICON
 end
 
--- "<Name>: Rank 1 used - Rank 3 known (2x)"
-function Ranks.Text(e)
-    local i = e.rankInfo
-    local text = L.RANK_LINE:format(i.name, i.rank, i.bestRank)
+-- Rang-Teil der Hauptzeile: ": Rank 1 used" bzw. ": Rank 1 used (2x)" (ohne Zaubernamen)
+function Ranks.Suffix(i)
+    local text = L.RANK_USED:format("", i.rank)
     if (i.count or 1) > 1 then text = text .. L.RANK_COUNT:format(i.count) end
     return text
 end
 
+-- "<Name>: Rank 1 used (2x)" (Menü, Tooltip)
+function Ranks.Text(e)
+    local i = e.rankInfo
+    local text = L.RANK_USED:format(i.name, i.rank)
+    if (i.count or 1) > 1 then text = text .. L.RANK_COUNT:format(i.count) end
+    return text
+end
+
+-- Chatzeile: "<Name>: Rank 1 used - Rank 3 known"
+function Ranks.ChatText(e)
+    return Ranks.Text(e) .. " - " .. L.RANK_KNOWN:format(e.rankInfo.bestRank)
+end
+
+-- Hinweiszeile: "Rank 3 known - right-click for options"
+function Ranks.Hint(i)
+    return L.RANK_KNOWN:format(i.bestRank) .. " - " .. L.HINT_RANK_OPTIONS
+end
+
+-- Breite des Haupttexts in Stilen mit Hinweiszeile (wie Display.LayoutRow: Icon + 10 bis -8)
+function Ranks.TextWidth(st)
+    return st.row.width - (st.inset + st.stripe + st.row.pad + st.icon + 10) - 8
+end
+
+-- Ein UTF-8-Zeichen am Ende entfernen
+function Ranks.DropLastChar(s)
+    return (s:gsub("[%z\1-\127\194-\244][\128-\191]*$", ""))
+end
+
+-- Text "<Name><suffix>" in fs setzen; passt er nicht in maxW, wird nur der Name gekürzt ("...")
+function Ranks.SetFitted(fs, name, suffix, maxW)
+    fs:SetText(name .. suffix)
+    local function Width()
+        return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
+    end
+    if not maxW or maxW <= 0 or Width() <= maxW then return end
+    local short = name
+    while #short > 1 do
+        short = Ranks.DropLastChar(short)
+        fs:SetText(short .. "..." .. suffix)
+        if Width() <= maxW then return end
+    end
+end
+
 -- Warnzeile füllen (aus Display.ShowRows; nur außerhalb des Kampfes): keine Secure-Aktion, der
--- Linksklick läuft über PostClick (Ranks.Dismiss)
+-- Linksklick läuft über PostClick (Ranks.Dismiss). Compact: Name links (kürzt sich selbst, da am
+-- Kurztext rechts verankert), "Rank n" rechts.
 function Ranks.FillRow(r, e, st)
+    local i = e.rankInfo
     Display.SetRowLines(r, false)
     Display.SetRowAction(r, nil)
     Display.SetRowStatus(r, "missing")
     if st.rightText then
-        r.text:SetText(e.rankInfo.name)
-        r.right:SetText(L.RANK_N:format(e.rankInfo.rank))
+        r.text:SetText(i.name)
+        r.right:SetText(L.RANK_N:format(i.rank))
     else
-        r.text:SetText(Ranks.Text(e))
+        Ranks.SetFitted(r.text, i.name, Ranks.Suffix(i), Ranks.TextWidth(st))
     end
-    Display.SetRowHint(r, L.HINT_RANK)
+    Display.SetRowHint(r, Ranks.Hint(i))
 end
 
 -- Tooltip-Zeilen der Rang-Zeile (Klick-Hinweise)

@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Prüflogik: Evaluate (welche Warnungen angezeigt werden) und Test-Erinnerung.
--- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Detect.lua, Display.lua, Keybind.lua; zur Laufzeit: ns.RefreshConfig (Config.lua)
+-- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Detect.lua, Display.lua, Keybind.lua, Mute.lua; zur Laufzeit: ns.RefreshConfig (Config.lua)
 
 local ADDON_NAME, ns = ...
 
@@ -15,6 +15,7 @@ local Demo = ns.Demo
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
+local Mute = ns.Mute
 local entries = ns.entries
 local knownCache = ns.knownCache
 local missing = ns.missing
@@ -84,6 +85,11 @@ function Evaluate()
 
     local list, newOnes = {}, false
     local expList, expOn = {}, ExpOn("expExpiry")   -- Warnung vor Ablauf: eigene Zeilen nach den fehlenden
+    -- Alles stummschalten / Ruhe in Rastgebieten (Mute.lua): unterdrückte Zeilen kommen nicht in die
+    -- Liste (also auch keine Chatzeile, kein Ton); der Zustand (missing, missingSince, Ränge) läuft
+    -- normal weiter. Im Rastgebiet unterdrückte Zeilen, die schon sichtbar waren, bleiben in
+    -- shownKeys (quietKeep): nach dem Verlassen erscheinen sie ohne erneute Meldung.
+    local hush, quietKeep = Mute.EvalState(), {}
     if db.enabled and not Suppressed() then
         if expOn then Expiry.UpdateWeapons() end
         local ids, names, unreliable, own, auraList = ScanAuras()
@@ -154,7 +160,9 @@ function Evaluate()
             local eating = e.eatStart ~= nil
             -- Vorräte: zurückgestellte Einträge (nicht kritisch) bis zur nächsten Stadt ausblenden;
             -- zurückgestellte bzw. gerade zurückgekehrte ohne Chatzeile und Ton (Supply.Quiet)
-            if missing[e.key] and (confirmed or eating) and not MuteRemaining(e.key) and not Supply.Hidden(e) then
+            local hidden = missing[e.key] and (confirmed or eating) and Mute.Hides(e, hush)
+            if hidden == "rested" and shownKeys[e.key] then quietKeep[#quietKeep + 1] = e.key end
+            if missing[e.key] and (confirmed or eating) and not hidden and not MuteRemaining(e.key) and not Supply.Hidden(e) then
                 list[#list + 1] = e
                 if not combat and not shownKeys[e.key] and not eating and not Supply.Quiet(e) then
                     newOnes = true
@@ -178,7 +186,7 @@ function Evaluate()
             -- Warnung vor Ablauf: Buff vorhanden, läuft aber bald ab (kein Ton, keine Chatmeldung)
             e.expiryEnd, e.expiryCharges = nil, nil
             if expOn and relevant and missing[e.key] == false and not e.groupActive and not eating
-                and Expiry.Eligible(e) and not MuteRemaining(e.key) then
+                and Expiry.Eligible(e) and not MuteRemaining(e.key) and not Mute.Hides(e, hush) then
                 local left = Expiry.Left(e, scan)
                 if left then
                     e.expiryEnd = now + left
@@ -186,16 +194,20 @@ function Evaluate()
                 end
             end
         end
-        Supply.AmmoAlert(combat)   -- Munition unter der kritischen Grenze: im Kampf rote Meldung + Ton
-        -- Niedrige Zauberränge: sichtbar erst nach dem Kampf (Ranks.OnCombatEnd); gelten nicht als
-        -- "weitere Buffs" ("Nur in Instanzen" wirkt nicht), neue Zeilen mit Chatzeile und Ton
+        -- Munition unter der kritischen Grenze: im Kampf rote Meldung + Ton (nicht bei Stummschaltung)
+        if Mute.AllowAmmoAlert(hush) then Supply.AmmoAlert(combat) end
+        -- Niedrige Zauberränge: sichtbar außerhalb des Kampfes sofort, sonst nach dem Kampf
+        -- (Ranks.OnCast / Ranks.OnCombatEnd); gelten nicht als "weitere Buffs" ("Nur in Instanzen"
+        -- wirkt nicht), neue Zeilen mit Chatzeile und Ton
         if ExpOn("expRanks") then
             for _, e in ipairs(Ranks.Entries()) do
-                if not MuteRemaining(e.key) then
+                local hidden = Mute.Hides(e, hush)
+                if hidden == "rested" and shownKeys[e.key] then quietKeep[#quietKeep + 1] = e.key end
+                if not MuteRemaining(e.key) and not hidden then
                     list[#list + 1] = e
                     if not combat and not shownKeys[e.key] then
                         newOnes = true
-                        Print(L.ALERT_CHAT:format(Ranks.Text(e)))
+                        Print(L.ALERT_CHAT:format(Ranks.ChatText(e)))
                     end
                 end
             end
@@ -212,6 +224,7 @@ function Evaluate()
 
     wipe(shownKeys)
     for _, e in ipairs(list) do shownKeys[e.key] = true end
+    for _, key in ipairs(quietKeep) do shownKeys[key] = true end
     -- Ablauf-Zeilen dieser Anzeige mit ihrem Ende (sofortige Bestätigung beim Ablauf, s. o.)
     wipe(Expiry.shownEnd)
     for _, e in ipairs(expList) do Expiry.shownEnd[e.key] = e.expiryEnd end

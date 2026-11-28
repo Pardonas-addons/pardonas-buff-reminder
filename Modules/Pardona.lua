@@ -7,14 +7,12 @@ local L = ns.L
 -- aus Core.lua
 local State = ns.State
 local Cfg = ns.Cfg
+local Mute = ns.Mute
 local muted = ns.muted
 local LP = ns.LP
 local PARDONA_ID = ns.PARDONA_ID
-local Print = ns.Print
-local NoteDeferred = ns.NoteDeferred
 -- aus Evaluate.lua
 local StartTest = ns.StartTest
-local Evaluate = ns.Evaluate
 -- aus Config.lua
 local BuildConfig = ns.BuildConfig
 local ToggleConfig = ns.ToggleConfig
@@ -26,9 +24,11 @@ ns.OnDB(function(newDb) db = newDb end)
 ---------------------------------------------------------------------------
 -- LibPardona: gemeinsamer Minimap-Button, Addon-Fach, Einstellungs-Kategorie
 ---------------------------------------------------------------------------
--- Kurzstatus; nil im Kampf oder solange der Zustand unbekannt ist
+-- Kurzstatus; nil im Kampf oder solange der Zustand unbekannt ist; "Stumm" bei Alles stummschalten
 local function PardonaStatus()
-    if not db or not State.ready or State.warnCount == nil or State.warnCount < 0 or InCombatLockdown() then return nil end
+    if not db or InCombatLockdown() then return nil end
+    if Mute.Active() then return L.STATUS_MUTED end
+    if not State.ready or State.warnCount == nil or State.warnCount < 0 then return nil end
     if State.warnCount == 0 then return L.STATUS_OK end
     if State.warnCount == 1 then return L.STATUS_ONE end
     return L.STATUS_MANY:format(State.warnCount)
@@ -72,8 +72,10 @@ function Cfg.AnyMuted()
     return false
 end
 
--- Einträge im Pardona-Menü (info.menu; bei jedem Öffnen neu ausgewertet): Anzeige verschieben/
--- sperren, Test, Stummschaltungen aufheben. Gleiches Verhalten wie /br move, lock, test, unmute.
+-- Einträge im Pardona-Menü (info.menu; bei jedem Öffnen neu ausgewertet, höchstens 12): Anzeige
+-- verschieben/sperren, Test, Stummschaltungen aufheben (bei Alles stummschalten mit Restzeit), mit
+-- expMuteAll und ohne laufende Stummschaltung "Alles stummschalten (Sitzung)". Gleiches Verhalten
+-- wie /br move, lock, test, unmute, mute session. Höchstens 4 Einträge.
 function Cfg.PardonaMenu()
     local combatTip = function() return InCombatLockdown() and L.MENU_NOT_IN_COMBAT or nil end
     return {
@@ -90,9 +92,20 @@ function Cfg.PardonaMenu()
             onClick = function() StartTest() end,
         },
         {
-            text = L.UNMUTE,
-            disabled = function() return not Cfg.AnyMuted() end,
-            onClick = function() wipe(muted); Print(L.UNMUTED); NoteDeferred(); Evaluate() end,
+            text = function()
+                local left = Mute.LeftText()
+                return left and (L.UNMUTE .. " " .. left) or L.UNMUTE
+            end,
+            disabled = function() return not Cfg.AnyMuted() and not Mute.Active() end,
+            onClick = function() Mute.UnmuteAll() end,
+        },
+        {
+            -- nil-Text: Eintrag entfällt (die Lib überspringt Einträge ohne Text)
+            text = function()
+                if Mute.Active() or not ns.ExpOn("expMuteAll") then return nil end
+                return L.MUTE_ALL_SESSION_MENU
+            end,
+            onClick = function() Mute.Start("session") end,
         },
     }
 end

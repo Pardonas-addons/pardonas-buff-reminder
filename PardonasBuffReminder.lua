@@ -30,15 +30,14 @@ local Scroll = ns.Scroll
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
+local Mute = ns.Mute
 local Restock = ns.Restock
 local entries = ns.entries
 local reagentEntries = ns.reagentEntries
 local knownCache = ns.knownCache
 local missing = ns.missing
 local missingSince = ns.missingSince
-local muted = ns.muted
 local Print = ns.Print
-local NoteDeferred = ns.NoteDeferred
 local IsSecret = ns.IsSecret
 local RefreshPardonaStatus = ns.RefreshPardonaStatus
 local PrintVersionNotice = ns.PrintVersionNotice
@@ -167,6 +166,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         cdb.supplyRefill = cdb.supplyRefill or {}     -- Vorrat-Key -> Zielmenge "Auffüllen auf"
         cdb.rankAccept = cdb.rankAccept or {}         -- Spell-ID -> true: genau dieser Rang akzeptiert
         cdb.rankAcceptAll = cdb.rankAcceptAll or {}   -- Zaubername -> Spell-ID: alle Ränge akzeptiert
+        Mute.OnLoad()                             -- cdb.muteAllUntil: abgelaufen verwerfen, sonst Ende-Timer
         Tracking.Migrate()                        -- frühere Einzelwahl -> cdb.trackSet
         if not Style.STYLES[db.style] then db.style = DEFAULTS.style end
         -- cdb.lastFlask: Item-ID des zuletzt benutzten Fläschchens (nil = keins)
@@ -399,7 +399,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- nach dem Kampf: Gruppe sofort neu prüfen, Zeilen/Attribute nachziehen
         if Demo.restorePending then Demo.Restore() end
         if GroupFeatureOn() then Group.groupDirty = true end
-        Ranks.OnCombatEnd()   -- niedrige Zauberränge aus dem Kampf (und davor) jetzt anzeigen
+        Ranks.OnCombatEnd()   -- im Kampf gewirkte niedrige Zauberränge jetzt anzeigen
         Evaluate()
         Keybind.Update()   -- Taste neu belegen (Einmal-Sperre aus dem Kampf aufheben)
         Restock.OnEvent(event)   -- Fenster "Auffüllen": Knopf wieder frei
@@ -414,7 +414,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         if cdb then
             RememberFromCast(arg3)
             Pet.RememberCast(arg3)   -- Hexenmeister: zuletzt beschworener Dämon
-            Ranks.OnCast(arg3)       -- niedriger Zauberrang? (angezeigt nach dem Kampf)
+            Ranks.OnCast(arg3)       -- niedriger Zauberrang? (außerhalb des Kampfes sofort, sonst danach)
             -- Fläschchen-Effekt (auch über Aktionsleiste/Taschen benutzt) -> zuletzt benutzt
             if arg3 ~= nil and not IsSecret(arg3) and Items.flaskBySpell[arg3] then
                 cdb.lastFlask = Items.flaskBySpell[arg3]
@@ -480,7 +480,9 @@ SlashCmdList.BUFFREMINDER = function(msg)
     elseif cmd == "minimap" then
         TogglePardonaMinimap()
     elseif cmd == "unmute" then
-        wipe(muted); Print(L.UNMUTED); NoteDeferred(); Evaluate()
+        Mute.UnmuteAll()   -- einzelne Stummschaltungen und "Alles stummschalten"
+    elseif cmd == "mute" then
+        Mute.Command((msg or ""):match("^%s*%S+%s+(%S+)"))
     elseif cmd == "debug" then
         local log = {}
         local function dprint(line) Print(line); log[#log + 1] = line end
@@ -505,6 +507,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(("trackingTypes=%s"):format(okN and tostring(numTrack) or "err"))
         dprint(Style.DebugLine())
         dprint(Ranks.DebugLine())
+        dprint(Mute.DebugLine())
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),
             tostring(db.locale)))
         for _, line in ipairs(Cfg.LibDiagLines()) do dprint(line) end
@@ -537,6 +540,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         db.expGroup, db.expReagents, db.expExpiry, db.expConsumables, db.expWeaponItems = nil, nil, nil, nil, nil
         db.expVariantMenu, db.expBlessings, db.expTracking = nil, nil, nil
         db.expElixirs, db.expScrolls, db.expPet, db.expRestock, db.expRanks = nil, nil, nil, nil, nil
+        db.expMuteAll, db.expQuietRested = nil, nil
         cdb.trackSet = nil                        -- Verfolgungen wieder Vorgabe
         cdb.petUnhappyOnly, cdb.petNoFoodWarn, cdb.demon = nil, nil, nil   -- Tier: Vorgaben
         cdb.ammoMin, cdb.shardMin, cdb.petFoodMin = nil, nil, nil   -- Vorräte: Standard-Mindestmengen
@@ -549,7 +553,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         wipe(cdb.scrolls)                         -- Rollen-Arten wieder nach Klassenvorgabe
         ApplyLayout(); Display.ApplyStyle(); Print(L.RESET); Evaluate()
     else
-        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_UNMUTE", "HELP_AURAS", "HELP_RESET" }) do
+        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_MUTE", "HELP_UNMUTE", "HELP_AURAS", "HELP_RESET" }) do
             Print(L[k])
         end
     end

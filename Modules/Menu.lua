@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Rechtsklick-Menü (Stummschalten, Item-Auswahl) und Variantenmenü.
--- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua, Display.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua)
+-- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua, Mute.lua, Display.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua)
 
 local ADDON_NAME, ns = ...
 
@@ -18,6 +18,7 @@ local Scroll = ns.Scroll
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
+local Mute = ns.Mute
 local muted = ns.muted
 local NoteDeferred = ns.NoteDeferred
 local SpellName = ns.SpellName
@@ -77,7 +78,7 @@ menu.muteHead = Menu.MenuText("GameFontNormalSmall")
 menu.rankHead = Menu.MenuText("GameFontNormalSmall")
 menu.rankNote = Menu.MenuText("GameFontDisableSmall")
 menu.seps = {}
-for i = 1, 4 do menu.seps[i] = menu:CreateTexture(nil, "ARTWORK") end
+for i = 1, 5 do menu.seps[i] = menu:CreateTexture(nil, "ARTWORK") end
 
 -- kleine Schaltfläche im Stil (Rahmen + Hintergrund + Text)
 function Menu.MenuButton(text, onClick)
@@ -105,6 +106,30 @@ for i, opt in ipairs(Menu.MUTE_OPTIONS) do
         end
         menu:Hide()
     end)
+end
+
+-- Alles stummschalten (Schalter expMuteAll): graue Zeile "+ Alle Erinnerungen stummschalten" unter den
+-- Stumm-Knöpfen der Zeile; Klick klappt vier Knöpfe auf (5/15/60 Min., Sitzung; Marker "-").
+-- Beim Öffnen des Menüs eingeklappt (Display.OpenMuteMenu). Demo: keine Wirkung.
+Menu.MUTE_ALL_OPTIONS = { 5, 15, 60, "session" }
+menu.muteAllOpen = false
+menu.muteAllToggle = CreateFrame("Button", nil, menu)
+menu.muteAllToggle:SetHighlightTexture(Style.HIGHLIGHT, "ADD")
+menu.muteAllToggle.label = menu.muteAllToggle:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+menu.muteAllToggle.label:SetPoint("LEFT", 4, 0)
+menu.muteAllToggle.label:SetJustifyH("LEFT")
+menu.muteAllToggle:SetScript("OnClick", function()
+    menu.muteAllOpen = not menu.muteAllOpen
+    Menu.LayoutMenu(menu.entry)
+end)
+menu.muteAllButtons = {}
+for i, opt in ipairs(Menu.MUTE_ALL_OPTIONS) do
+    menu.muteAllButtons[i] = Menu.MenuButton("", function()
+        local demo = menu.entry and menu.entry.demo
+        menu:Hide()
+        if not demo then Mute.Start(opt) end
+    end)
+    menu.muteAllButtons[i]:Hide()
 end
 
 -- Rang-Zeile (Warnung bei niedrigen Zauberrängen): Rang akzeptieren, alle Ränge akzeptieren,
@@ -140,7 +165,10 @@ menu.close:SetScript("OnClick", function() menu:Hide() end)
 
 -- feste Beschriftungen des Menüs (beim Laden und nach dem Sprachwechsel bei ADDON_LOADED)
 function Menu.SetTexts()
-    for i, opt in ipairs(Menu.MUTE_OPTIONS) do menu.muteButtons[i].label:SetText(L[opt[1]]) end
+    for i, opt in ipairs(Menu.MUTE_OPTIONS) do
+        menu.muteButtons[i].label:SetText(L[opt[1]])
+        menu.muteAllButtons[i].label:SetText(L[opt[1]])   -- gleiche Dauern: 5/15/60 Min., Sitzung
+    end
     menu.close.label:SetText(L.CLOSE_ESC)
     menu.moveBtn.label:SetText(L.MENU_MOVE)
 end
@@ -631,6 +659,33 @@ function Menu.LayoutMenu(e)
         Menu.StyleButton(b, ms)
     end
     y = y - 20 - ms.gap
+    -- darunter: "+ Alle Erinnerungen stummschalten" (ausklappbar; nur mit expMuteAll)
+    if ns.ExpOn("expMuteAll") then
+        Separator()
+        local t = menu.muteAllToggle
+        t:SetSize(inner, 16)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", pad, y + 2)
+        t.label:SetText((menu.muteAllOpen and "- " or "+ ") .. L.MUTE_ALL_MENU)
+        t.label:SetTextColor(0.6, 0.6, 0.6)
+        t:Show()
+        y = y - 16 - 4
+        for i, b in ipairs(menu.muteAllButtons) do
+            if menu.muteAllOpen then
+                b:SetSize(bw, 20)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", pad + (i - 1) * (bw + 4), y)
+                Menu.StyleButton(b, ms)
+                b:Show()
+            else
+                b:Hide()
+            end
+        end
+        if menu.muteAllOpen then y = y - 20 - ms.gap else y = y - ms.gap + 4 end
+    else
+        menu.muteAllToggle:Hide()
+        for _, b in ipairs(menu.muteAllButtons) do b:Hide() end
+    end
     -- darunter: "Anzeige verschieben" (volle Breite; im Kampf nicht gezeigt)
     if combat then
         menu.moveBtn:Hide()
@@ -698,6 +753,7 @@ function Display.OpenMuteMenu(row)
     local x, y = GetCursorPosition()
     local s = UIParent:GetEffectiveScale()
     menu.x, menu.y = x / s - 10, y / s + 10
+    menu.muteAllOpen = false   -- "Alle Erinnerungen stummschalten" eingeklappt
     Menu.LayoutMenu(row.entry)
     menu.away = 0
     menu:Show()

@@ -106,7 +106,7 @@ Demo.ROWS = {
     -- Kristallphiole (8925): eigenes Item knapp; keine Tabelle im Addon (Handwerkswaren)
     { key = "supplytrade", item = 8925, count = 4, hint = "HINT_RESTOCK_CLICK", menu = "restock" },
     -- niedriger Zauberrang: Geringes Heilen Rang 1 gewirkt, Rang 3 erlernt (Ranks.TEST)
-    { key = "lowrank",  spell = Ranks.TEST.best, rank = Ranks.TEST, hint = "HINT_RANK" },
+    { key = "lowrank",  spell = Ranks.TEST.best, rank = Ranks.TEST },
 }
 -- Motive von /br demo (ohne Lauf)
 Demo.DEFAULT_ROWS = { "class", "armor", "food", "flask", "weapon", "group", "reagent", "tracking", "expiry",
@@ -295,6 +295,11 @@ end
 -- Zeile wie die echte Warnung gestalten (aus ShowRows; nur außerhalb des Kampfes)
 function Demo.FillRow(r, e, st)
     local d, label = e.demo, e.demoLabel
+    if d.rank then
+        -- Rang-Zeile: Text, Hinweis und Kürzen wie die echte Zeile (Ranks.FillRow)
+        Ranks.FillRow(r, { rankInfo = { name = label, rank = d.rank.rank, bestRank = d.rank.bestRank, count = 1 } }, st)
+        return
+    end
     Display.SetRowAction(r, nil)
     Display.SetRowLines(r, d.group ~= nil)
     local status, text, right = "missing", L.MISSING:format(label), L.SHORT_MISSING
@@ -314,8 +319,6 @@ function Demo.FillRow(r, e, st)
         status, text, right = "expiring", L.EXPIRES_CHARGES:format(label, d.charges), ""
     elseif d.expiry then
         status, text, right = "expiring", L.EXPIRES:format(label, d.expiry), ""
-    elseif d.rank then
-        text, right = L.RANK_LINE:format(label, d.rank.rank, d.rank.bestRank), L.RANK_N:format(d.rank.rank)
     elseif d.plain then
         text = label
         if d.pet then right = "" end   -- Tier-Zeilen: Text sagt schon alles ("Tier fehlt", "Tier füttern")

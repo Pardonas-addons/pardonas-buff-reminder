@@ -26,7 +26,6 @@ local Restock = ns.Restock
 local reagentEntries = ns.reagentEntries
 local knownCache = ns.knownCache
 local shownKeys = ns.shownKeys
-local muted = ns.muted
 local LP = ns.LP
 local PARDONA_ID = ns.PARDONA_ID
 local Print = ns.Print
@@ -215,6 +214,7 @@ function RefreshConfig()
     Cfg.LayoutTab("supplies")
     Cfg.RefreshPet()
     Cfg.RefreshRanks()
+    Cfg.RefreshQuiet()
     config.elixirEmpty:SetTextColor(ExpOn("expElixirs") and 0.6 or 0.4, ExpOn("expElixirs") and 0.6 or 0.4, 0.4)
     Cfg.SyncDropdown(config.soundDD, true)
     local scalePct = math.floor(Display.SavedScale() * 100 + 0.5)
@@ -960,9 +960,7 @@ function Cfg.BuildDisplayTab()
     testBtn:SetScript("OnClick", StartTest)
     local unmuteBtn = Cfg.MakeButton(p, L.UNMUTE, 140)
     unmuteBtn:SetPoint("LEFT", testBtn, "RIGHT", 4, 0)
-    unmuteBtn:SetScript("OnClick", function()
-        wipe(muted); Print(L.UNMUTED); NoteDeferred(); Evaluate()
-    end)
+    unmuteBtn:SetScript("OnClick", function() ns.Mute.UnmuteAll() end)
     y = y - 36
 
     config.enabledCB = Cfg.MakeCheck(p, L.ENABLED, 16, y, function(self)
@@ -1081,8 +1079,54 @@ function Cfg.BuildDisplayTab()
         Evaluate()
         RefreshConfig()
     end)
+    y = y - 32
+    Cfg.FinishTab(p, Cfg.BuildQuietSection(p, y))
+end
+
+-- Tab "Anzeige", unten: Alles stummschalten (beta), Ruhe in Rastgebieten (beta) mit "Vorräte
+-- trotzdem anzeigen", Fußzeile "(beta) = …". Rückgabe: neues y
+function Cfg.BuildQuietSection(p, y)
+    config.expMuteAllCB = Cfg.MakeBetaCheck(p, L.EXP_MUTE_ALL, 16, y, function(self)
+        db.expMuteAll = self:GetChecked() and true or false
+        RefreshConfig()
+    end)
     y = y - 24
-    Cfg.FinishTab(p, y)
+    local note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", 44, y)
+    note:SetWidth(Cfg.WIDTH - 60)
+    note:SetJustifyH("LEFT")
+    note:SetText(L.MUTE_ALL_NOTE)
+    y = y - 32
+    config.expQuietCB = Cfg.MakeBetaCheck(p, L.EXP_QUIET_RESTED, 16, y, function(self)
+        db.expQuietRested = self:GetChecked() and true or false
+        NoteDeferred()
+        Evaluate()
+        RefreshConfig()
+    end)
+    y = y - 24
+    note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", 44, y)
+    note:SetWidth(Cfg.WIDTH - 60)
+    note:SetJustifyH("LEFT")
+    note:SetText(L.QUIET_RESTED_NOTE)
+    y = y - 32
+    config.quietSuppliesCB = Cfg.MakeCheck(p, L.QUIET_RESTED_SUPPLIES, 40, y, function(self)
+        db.quietRestedSupplies = self:GetChecked() and true or false
+        NoteDeferred()
+        Evaluate()
+    end)
+    y = y - 26
+    return (Cfg.AddFooter(p, y))
+end
+
+-- Häkchen von Cfg.BuildQuietSection aktualisieren (aus RefreshConfig)
+function Cfg.RefreshQuiet()
+    if not config.expQuietCB then return end
+    local quiet = ExpOn("expQuietRested")
+    config.expMuteAllCB:SetChecked(ExpOn("expMuteAll"))
+    config.expQuietCB:SetChecked(quiet)
+    config.quietSuppliesCB:SetChecked(db.quietRestedSupplies ~= false)
+    Cfg.SetCheckEnabled(config.quietSuppliesCB, quiet)
 end
 
 -- Tab "Klassenbuffs": Liste (mit Talent-Hinweisen) + Variantenmenü. Alles unter der Liste
