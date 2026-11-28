@@ -12,6 +12,7 @@ Features marked (beta) are experimental: on in beta versions, off by default in 
 - Quiet in rested areas: no reminders in inns and cities, supplies can still be shown and spell rank warnings still show. Off by default, also in beta versions (beta)
 ### Changed
 - Low spell rank warning: a low rank cast outside of combat is reported right away; ranks cast in combat still show after the fight (beta)
+- French, Spanish, Russian, Portuguese and Italian translations for the spell rank warning and the new mute options
 ### Fixed
 - The low spell rank line no longer gets cut off
 
