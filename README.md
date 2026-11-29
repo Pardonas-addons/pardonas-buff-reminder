@@ -278,7 +278,7 @@ The addon's texts are translated on CurseForge: https://legacy.curseforge.com/wo
 
 - **English** is the base language; every text exists in English.
 - **German** is complete.
-- **Initial translation, corrections welcome** (from the next beta on):
+- **Initial translation, corrections welcome**:
   - French (frFR)
   - Spanish (esES; Mexican Spanish, esMX, uses the Spanish texts)
   - Russian (ruRU)
