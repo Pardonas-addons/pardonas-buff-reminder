@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Fixed
+- Drinking no longer starts the eating countdown for Well Fed
 
 ## 1.6.1 – 2026-11-29
 ### Added

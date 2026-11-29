@@ -500,9 +500,11 @@ SlashCmdList.BUFFREMINDER = function(msg)
                 tostring(e.groupActive), table.concat(e.names or {}, "/")))
         end
         Group.PrintDebug(log)
-        dprint(("eating=%s aura=%s eatSpells=%d eatNames=%d"):format(
+        dprint(("eating=%s aura=%s drink=%s eatSpells=%d eatNames=%d"):format(
             (State.foodEntry and State.foodEntry.eatStart) and "yes" or "no",
             Eat.eatAura and ("%s – %s"):format(tostring(Eat.eatAura.name), tostring(Eat.eatAura.id)) or "none",
+            Eat.drinkAura and ("%s – %s (not eating)"):format(tostring(Eat.drinkAura.name),
+                tostring(Eat.drinkAura.id)) or "none",
             CountKeys(Eat.eatSpells), CountKeys(Eat.eatNames)))
         local numFn = Tracking.NumTypesFn()
         local okN, numTrack = false, nil

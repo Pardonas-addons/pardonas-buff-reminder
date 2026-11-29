@@ -89,24 +89,46 @@ Eat.eatNames = {}       -- Name der Ess-Aura -> true (die Aura-ID kann vom Item-
 Eat.eatNorm = {}        -- NormName(Name) -> true
 Eat.eatPending = {}     -- Item-ID -> true: Item-Daten noch nicht geladen, Spell folgt
 -- Eat.eatAura: zuletzt gefundene Ess-Aura { id, name } (für /br debug)
--- generische Auren, die Essen/Trinken anlegen (WoW Forever: "Food" 433)
-Eat.EAT_GENERIC_AURAS = { 433, 430 }   -- Food, Drink
+-- Eat.drinkAura: zuletzt gesehene Trink-Aura { id, name } – zählt nie als Essen (für /br debug)
+-- generische Auren, die Essen anlegen (WoW Forever: "Food" 433). "Drink" (430) gehört bewusst
+-- nicht dazu: jedes Getränk (Wasser, Nektar ...) legt eine Aura dieses Namens an, Trinken gibt
+-- aber kein Well Fed. Kombinierte Auren wie "Food & Drink" stammen von Essen und zählen weiter.
+Eat.EAT_GENERIC_AURAS = { 433 }   -- Food
+Eat.DRINK_AURA = 430              -- Drink: Name/ID nie als Ess-Aura registrieren
+
+-- generischer Trink-Name (Client-Sprache), nil = nicht lesbar
+function Eat.DrinkName()
+    local n = SpellName(Eat.DRINK_AURA)
+    if type(n) ~= "string" or n == "" or IsSecret(n) then return nil end
+    return n
+end
+
+-- true = Name ist der generische Trink-Name (exakt oder normalisiert)
+function Eat.IsDrinkName(name)
+    if type(name) ~= "string" or IsSecret(name) then return false end
+    local d = Eat.DrinkName()
+    if not d then return false end
+    return name == d or NormName(name) == NormName(d)
+end
 
 function Eat.AddEatName(name)
     if type(name) ~= "string" or name == "" or IsSecret(name) then return end
+    if Eat.IsDrinkName(name) then return end   -- würde auf jedes Getränk passen
     Eat.eatNames[name] = true
     Eat.eatNorm[NormName(name)] = true
 end
 
 -- Ess-Aura eines Essens ermitteln und cachen; nicht geladene Items nachfordern
 -- (GET_ITEM_INFO_RECEIVED ruft mit loaded = true erneut auf; hat das geladene Item
--- keinen Spell, wird es nicht erneut angefordert – keine Endlosschleife)
+-- keinen Spell, wird es nicht erneut angefordert – keine Endlosschleife).
+-- Getränk mit Well Fed (Item-Spell heißt wie die generische Trink-Aura): nur die Spell-ID
+-- registrieren, nie den Namen – sonst zählte jedes andere Getränk als Essen.
 function Eat.ResolveEatSpell(item, loaded)
     if not (C_Item and C_Item.GetItemSpell) then return end
     local ok, spellName, spellID = pcall(C_Item.GetItemSpell, item)
     if ok and type(spellID) == "number" and not IsSecret(spellID) then
-        Eat.eatSpells[spellID] = true
-        Eat.AddEatName(spellName)
+        if spellID ~= Eat.DRINK_AURA then Eat.eatSpells[spellID] = true end
+        if not Eat.IsDrinkName(spellName) then Eat.AddEatName(spellName) end
         Eat.eatPending[item] = nil
         return
     end
@@ -122,26 +144,40 @@ function Eat.ResolveAllEatSpells()
     end
 end
 
+-- Spell-ID-Treffer (Item-Spell eines FOOD-Items) zählt immer; ein Namens-Treffer auf den
+-- generischen Trink-Namen nie, auch falls er doch in eatNames gelandet ist
 function Eat.IsEatAura(a)
-    if a.id and Eat.eatSpells[a.id] then return true end
+    if a.id and not IsSecret(a.id) and Eat.eatSpells[a.id] then return true end
     local n = a.name
     if type(n) ~= "string" or IsSecret(n) then return false end
+    if Eat.IsDrinkName(n) then return false end
     return Eat.eatNames[n] == true or Eat.eatNorm[NormName(n)] == true
 end
 
 -- Startzeit einer aktiven Ess-Aura (expirationTime - duration), nil = isst nicht oder
--- Laufzeit nicht lesbar (Secret) -> normale Anzeige ohne Countdown
+-- Laufzeit nicht lesbar (Secret) -> normale Anzeige ohne Countdown.
+-- Essen + Trinken gleichzeitig: die Drink-Aura wird übersprungen, die Food-Aura zählt.
 function Eat.FindEatStart(scan)
     Eat.eatAura = nil
+    Eat.drinkAura = nil
     if not scan then return nil end
+    local start
     for _, a in ipairs(scan.list) do
         if Eat.IsEatAura(a) then
-            Eat.eatAura = { id = a.id, name = a.name }
-            local dur, exp = a.duration, a.expirationTime
-            if type(dur) == "number" and type(exp) == "number" and dur > 0 then return exp - dur end
-            return nil
+            if not Eat.eatAura then
+                Eat.eatAura = { id = a.id, name = a.name }
+                local dur, exp = a.duration, a.expirationTime
+                if type(dur) == "number" and type(exp) == "number" and not IsSecret(dur)
+                    and not IsSecret(exp) and dur > 0 then
+                    start = exp - dur
+                end
+            end
+        elseif not Eat.drinkAura and Eat.IsDrinkName(a.name) then
+            Eat.drinkAura = { id = a.id, name = a.name }
         end
+        if Eat.eatAura and Eat.drinkAura then break end
     end
+    return start
 end
 
 local function CountKeys(t)
