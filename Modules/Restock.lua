@@ -45,7 +45,8 @@ ns.OnDB(function(newDb) db = newDb end)
 Restock.STEP = 0.2            -- Abstand zwischen zwei Käufen (Sek.)
 Restock.MAX_TARGET = 9999
 Restock.AMMO_TARGET = 1000
-Restock.WIDTH, Restock.ROW_H = 420, 22
+Restock.WIDTH, Restock.ROW_H = 500, 22
+Restock.PACK_W = 90           -- Spalte "(Packs zu N)" hinter der Kaufmenge (nur bei Bündel > 1)
 Restock.unchecked = {}        -- Item-ID -> true: Häkchen abgewählt (bis der Händler schließt)
 Restock.EVENTS = { MERCHANT_UPDATE = true, PLAYER_MONEY = true }
 -- Demo-Fenster (Screenshots, ohne Händler): { Item-ID, Bestand, Ziel, Bündel, Preis je Bündel }
@@ -282,7 +283,7 @@ function Restock.Frame()
     return f
 end
 
--- Zeile i des Fensters (Häkchen, Icon, Name, Bestand/Ziel, Kaufmenge, Preis)
+-- Zeile i des Fensters (Häkchen, Icon, Name, Bestand/Ziel, Kaufmenge, Packgröße, Preis)
 function Restock.Row(i)
     local f = Restock.Frame()
     local w = f.rows[i]
@@ -302,6 +303,10 @@ function Restock.Row(i)
     w.have:SetJustifyH("RIGHT")
     w.qty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     w.qty:SetJustifyH("RIGHT")
+    w.pack = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    w.pack:SetJustifyH("LEFT")
+    w.pack:SetWordWrap(false)
+    w.pack:SetWidth(Restock.PACK_W)
     w.price = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     w.price:SetJustifyH("RIGHT")
     f.rows[i] = w
@@ -312,6 +317,7 @@ function Restock.ShowRow(w, show)
     for _, obj in ipairs({ w.cb, w.icon, w.name, w.have, w.qty, w.price }) do
         if show then obj:Show() else obj:Hide() end
     end
+    if not show then w.pack:Hide() end
 end
 
 -- Häkchen einer Zeile geändert: Mengen, Summe und Knopf neu
@@ -380,6 +386,12 @@ function Restock.Show(list, pos)
         w.qty:ClearAllPoints()
         w.qty:SetPoint("RIGHT", f, "TOPLEFT", pad + 300, y - 11)
         w.qty:SetText(("×%d"):format(r.qty))
+        -- Bündel > 1: Packgröße als Hinweis (grau), damit klar ist, warum aufgerundet wurde
+        local bundle = r.offer.bundle or 1
+        w.pack:ClearAllPoints()
+        w.pack:SetPoint("LEFT", f, "TOPLEFT", pad + 306, y - 11)
+        w.pack:SetText(bundle > 1 and L.RESTOCK_PACKS:format(bundle) or "")
+        Style.SetColor(w.pack, "SetTextColor", ms.subColor)
         w.price:ClearAllPoints()
         w.price:SetPoint("RIGHT", f, "TOPLEFT", pad + inner, y - 11)
         local cost = Restock.Cost(r)
@@ -388,6 +400,7 @@ function Restock.Show(list, pos)
         for _, fs in ipairs({ w.name, w.have, w.qty, w.price }) do Style.SetColor(fs, "SetTextColor", c) end
         if r.checked then total = total + cost end
         Restock.ShowRow(w, true)
+        if bundle > 1 then w.pack:Show() else w.pack:Hide() end
         y = y - Restock.ROW_H
     end
     for i = #list + 1, #f.rows do Restock.ShowRow(f.rows[i], false) end

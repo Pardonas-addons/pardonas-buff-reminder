@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Changed
+- Restock window: items a vendor only sells in packs now show the pack size, so it is clear why a bit more than needed is bought
 ### Fixed
 - Drinking no longer starts the eating countdown for Well Fed
 
