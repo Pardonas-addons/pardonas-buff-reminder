@@ -2,7 +2,7 @@
 -- fehlendes Reagenz, zu wenig Mana/Wut/Energie, Abklingzeit oder sonst nicht wirkbar. Nur Optik
 -- (Icon-Färbung/-Entsättigung, Hinweiszeile bzw. Tooltip-Zeile) – auch im Kampf; nie Attribute.
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua; zur Laufzeit: ns.rows (Display.lua),
--- Keybind.Update (Keybind.lua), Style.CurrentStyle (Style.lua)
+-- Keybind.Update (Keybind.lua), Style.CurrentStyle (Style.lua), Custom.ApplyLook (Custom.lua)
 
 local ADDON_NAME, ns = ...
 
@@ -124,6 +124,7 @@ function Usable.RowSpell(r)
     if a.targetBag ~= nil or a.feedItem then return nil end   -- Tier füttern (Item als Ziel)
     if r.expiryRow or e.demo or e.eatStart then return nil end
     if e.kind == "rank" or e.kind == "supply" or e.kind == "reagent" or e.supplyType then return nil end
+    if e.kind == "custom" then return nil end   -- eigene Buffs: eigene Anzeige (Custom.ApplyLook)
     return a.spell
 end
 
@@ -218,8 +219,10 @@ function Usable.TestState(n, now)
     return nil
 end
 
--- Sichtbare Zeilen neu bewerten (auch im Kampf: nur Optik). Hat sich "nicht wirkbar" einer Zeile
--- geändert, außerhalb des Kampfes die Taste neu belegen (außer noKeybind: ShowRows belegt selbst).
+-- Sichtbare Zeilen neu bewerten (auch im Kampf: nur Optik). Eigene Buffs (Custom.lua) setzen danach
+-- ihre eigene Optik (nicht in den Taschen / Abklingzeit), auch wenn der Schalter expUsable aus ist.
+-- Hat sich "nicht wirkbar" einer Zeile geändert, außerhalb des Kampfes die Taste neu belegen (außer
+-- noKeybind: ShowRows belegt selbst).
 function Usable.Refresh(noKeybind)
     local rows = ns.rows
     if not rows then return end
@@ -240,11 +243,12 @@ function Usable.Refresh(noKeybind)
                 state, info, id = Usable.StateOf(spell, now)
             end
         end
-        local blocked = state ~= nil
-        if (r.usableBlocked or false) ~= blocked then changed = true end
-        r.usableBlocked = blocked
         r.usableState, r.usableInfo, r.usableId = state, info, spell and (id or spell) or nil
         Usable.ApplyLook(r, state, info)
+        local blocked = state ~= nil
+        if r:IsShown() and r.entry and r.entry.kind == "custom" then blocked = ns.Custom.ApplyLook(r, now) end
+        if (r.usableBlocked or false) ~= blocked then changed = true end
+        r.usableBlocked = blocked
     end
     if changed and not noKeybind and not InCombatLockdown() then Keybind.Update() end
 end

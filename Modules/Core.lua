@@ -1,6 +1,6 @@
 -- Pardona's Buff Reminder – Namensraum und Grundlagen: Modultabellen (an ns), Texte (L), dateiübergreifender
 -- Zustand (State, db/cdb über ns.OnDB/ns.SetDB) und gemeinsame Helfer (Print, IsSecret, SpellName,
--- SpellIcon, BuildKind, IsTestBuild, ExpOn, GroupFeatureOn, LibPardona-Handle LP).
+-- SpellIcon, BuildKind, IsTestBuild, ExpOn, GroupFeatureOn, ChatWarn, LibPardona-Handle LP).
 -- Abhängigkeiten (beim Laden): -
 
 local ADDON_NAME, ns = ...
@@ -28,6 +28,7 @@ local Restock = {}   -- Auffüllen beim Händler: Fenster "Auffüllen"
 local Ranks = {}     -- Warnung bei niedrigen Zauberrängen (experimentell)
 local Mute = {}      -- Alles stummschalten, Ruhe in Rastgebieten (experimentell)
 local Usable = {}    -- Zeilen, deren Zauber gerade nicht wirkbar ist (experimentell)
+local Custom = {}    -- eigene Buffs pro Charakter: per Item oder Zauber-ID/Name (experimentell)
 
 ---------------------------------------------------------------------------
 -- Texte
@@ -81,6 +82,14 @@ local LP = LibStub and LibStub("LibPardona-1.0", true)
 local PARDONA_ID = "BuffReminder"
 
 local function Print(msg) print("|cff66ccff" .. L.TITLE .. ":|r " .. msg) end
+
+-- Automatische Warnzeile im Chat (fehlender Buff, Gruppe, Vorräte, Kampfwarnungen, Ränge …):
+-- nur, solange "Warnungen im Chat anzeigen" an ist (db.chatWarnings, nil = an). Antworten auf
+-- eine Aktion des Spielers (Befehle, Kaufen, Stummschalten, Fehler) laufen weiter über Print.
+local function ChatWarn(msg)
+    if db and db.chatWarnings == false then return end
+    Print(msg)
+end
 
 -- Anzeigename eines Einstellungswerts (z. B. "SOUND_" + "glocke" -> L.SOUND_GLOCKE), sonst der Wert
 function Cfg.ValueText(prefix, value)
@@ -159,7 +168,7 @@ Cfg.OFF_EXP = {
 }
 
 -- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
--- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll, expUsable) in Test-Builds an,
+-- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll, expUsable, expCustomBuffs) in Test-Builds an,
 -- in Release-Versionen aus. /br debug zeigt den Wert von ExpOn, also den wirksamen Zustand.
 local function ExpOn(key)
     local v = db and db[key]
@@ -220,6 +229,7 @@ ns.Restock = Restock
 ns.Ranks = Ranks
 ns.Mute = Mute
 ns.Usable = Usable
+ns.Custom = Custom
 ns.entries = entries
 ns.reagentEntries = reagentEntries
 ns.knownCache = knownCache
@@ -231,6 +241,7 @@ ns.muted = muted
 ns.LP = LP
 ns.PARDONA_ID = PARDONA_ID
 ns.Print = Print
+ns.ChatWarn = ChatWarn
 ns.NoteDeferred = NoteDeferred
 ns.NormName = NormName
 ns.IsSecret = IsSecret

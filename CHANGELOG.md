@@ -5,6 +5,9 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Added
+- Your own buffs: add any buff by item (e.g. a censer or drum) or by spell ID or name; the reminder uses the item or casts the spell and shows its cooldown (beta)
+- Option to turn off the warnings in the chat window
 
 ## 1.6.2 – 2026-12-01
 ### Changed

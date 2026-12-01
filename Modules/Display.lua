@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Einblendung: Anker und Warnzeilen (Secure Buttons), Layout, Klicks auf Warnungen.
--- Abhängigkeiten (beim Laden): Core.lua, Items.lua, Detect.lua, Usable.lua
+-- Abhängigkeiten (beim Laden): Core.lua, Items.lua, Detect.lua, Usable.lua, Custom.lua
 
 local ADDON_NAME, ns = ...
 
@@ -21,6 +21,7 @@ local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
 local Usable = ns.Usable
+local Custom = ns.Custom
 local SpellIcon = ns.SpellIcon
 -- aus Items.lua
 local ItemName = ns.ItemName
@@ -437,7 +438,8 @@ function Display.GetRow(i)
         end
         if self.useItem then
             GameTooltip:AddLine(L.LEFTCLICK_USE:format(ItemName(self.useItem)), 0.8, 0.8, 0.8)
-            local single = self.entry and self.entry.kind == "elixir"   -- Elixier: kein Auswahlmenü
+            -- Elixier und eigener Buff: kein Auswahlmenü
+            local single = self.entry and (self.entry.kind == "elixir" or self.entry.kind == "custom")
             GameTooltip:AddLine(single and L.RIGHTCLICK or L.RIGHTCLICK_CHOOSE, 0.8, 0.8, 0.8)
         elseif Variant.MenuOn(self.entry) then
             GameTooltip:AddLine(L.RIGHTCLICK_CHOOSE, 0.8, 0.8, 0.8)
@@ -493,6 +495,10 @@ function Display.ShowRows(list, dragMode, expFrom)
         elseif e.kind == "rank" then
             r.entry = e
             Ranks.FillRow(r, e, st)
+        elseif e.kind == "custom" then
+            -- eigener Buff: Item benutzen bzw. Zauber wirken (Custom.lua)
+            r.entry = e
+            Custom.FillRow(r, e, st, isExp)
         elseif e.groupActive then
             -- Gruppen-Zeile: Anzahl, Namen, Gruppen-/Einzel-Klick auf den ersten Spieler ohne Buff
             r.entry = e

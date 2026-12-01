@@ -595,6 +595,7 @@ local DEFAULTS = {
     conjureThreshold = 20,      -- Magier: Warnung, wenn gezaubertes Essen/Wasser < x (0 = aus, max. 60)
     restockAbove = false,       -- Auffüllen beim Händler: auch über Min. anbieten (alles unter "Auffüllen auf")
     quietRestedSupplies = true, -- Ruhe in Rastgebieten: Vorrats-Zeilen trotzdem zeigen
+    chatWarnings = true,        -- Warnungen im Chat anzeigen (nil zählt ebenfalls als an)
 }
 
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"

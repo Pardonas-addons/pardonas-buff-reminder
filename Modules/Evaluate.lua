@@ -23,6 +23,7 @@ local missingSince = ns.missingSince
 local MISSING_CONFIRM = ns.MISSING_CONFIRM
 local shownKeys = ns.shownKeys
 local Print = ns.Print
+local ChatWarn = ns.ChatWarn
 local RefreshPardonaStatus = ns.RefreshPardonaStatus
 local ExpOn = ns.ExpOn
 local GroupFeatureOn = ns.GroupFeatureOn
@@ -79,6 +80,7 @@ function Evaluate()
         end
         if #list == 0 and entries[1] then list[1] = entries[1] end
         if ExpOn("expRanks") then list[#list + 1] = Ranks.TestEntry() end   -- Beispiel-Rangzeile
+        if ExpOn("expCustomBuffs") then list[#list + 1] = ns.Custom.TestEntry() end   -- eigener Buff (Abklingzeit)
         Display.ShowRows(list)
         return
     end
@@ -167,19 +169,19 @@ function Evaluate()
                 if not combat and not shownKeys[e.key] and not eating and not Supply.Quiet(e) then
                     newOnes = true
                     if e.kind == "reagent" then
-                        Print(L.REAGENT_CHAT:format(EntryLabel(e), e.count or 0))
+                        ChatWarn(L.REAGENT_CHAT:format(EntryLabel(e), e.count or 0))
                     elseif e.kind == "conjure" then
-                        Print(L.CONJURE_CHAT:format(Conjure.Text(e)))
+                        ChatWarn(L.CONJURE_CHAT:format(Conjure.Text(e)))
                     elseif e.kind == "pet" then
-                        Print(L.ALERT_CHAT:format(Pet.Text(e)))
+                        ChatWarn(L.ALERT_CHAT:format(Pet.Text(e)))
                     elseif e.kind == "supply" then
-                        Print(Supply.ChatText(e))
+                        ChatWarn(Supply.ChatText(e))
                     elseif e.kind == "tracking" then
-                        Print(L.ALERT_CHAT:format(L.TRACK_OFF:format(EntryLabel(e))))
+                        ChatWarn(L.ALERT_CHAT:format(L.TRACK_OFF:format(EntryLabel(e))))
                     elseif e.groupActive then
-                        Print(L.GROUP_CHAT:format(EntryLabel(e), #(e.groupMissing or {})))
+                        ChatWarn(L.GROUP_CHAT:format(EntryLabel(e), #(e.groupMissing or {})))
                     else
-                        Print(L.CHAT:format(EntryLabel(e)))
+                        ChatWarn(L.CHAT:format(EntryLabel(e)))
                     end
                 end
             end
@@ -216,7 +218,7 @@ function Evaluate()
                     list[#list + 1] = e
                     if not combat and not shownKeys[e.key] then
                         newOnes = true
-                        Print(L.ALERT_CHAT:format(Ranks.ChatText(e)))
+                        ChatWarn(L.ALERT_CHAT:format(Ranks.ChatText(e)))
                     end
                 end
             end

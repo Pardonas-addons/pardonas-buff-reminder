@@ -18,6 +18,7 @@ local missingSince = ns.missingSince
 local shownKeys = ns.shownKeys
 local muted = ns.muted
 local Print = ns.Print
+local ChatWarn = ns.ChatWarn
 local NoteDeferred = ns.NoteDeferred
 local IsSecret = ns.IsSecret
 local SpellIcon = ns.SpellIcon
@@ -418,7 +419,7 @@ function Supply.Unsnooze()
         end
     end
     wipe(cdb.supplySnooze)
-    if #parts > 0 then Print(L.SUPPLY_BACK:format(table.concat(parts, ", "))) end
+    if #parts > 0 then ChatWarn(L.SUPPLY_BACK:format(table.concat(parts, ", "))) end
 end
 
 -- PLAYER_LOGIN: Ruhebereich-, Händler- und Bank-Events (reg = SafeRegisterEvent)
@@ -490,7 +491,7 @@ function Supply.AmmoAlert(combat)
     local text = L.SUPPLY_AMMO_CRITICAL:format(Supply.Label(e), e.count)
     local f = UIErrorsFrame
     if not (type(f) == "table" and type(f.AddMessage) == "function" and pcall(f.AddMessage, f, text, 1, 0.1, 0.1)) then
-        Print(text)
+        ChatWarn(text)
     end
     Sound.Play(db.sound)
 end

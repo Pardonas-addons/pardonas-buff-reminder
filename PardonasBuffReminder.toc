@@ -33,6 +33,7 @@ Modules\Pet.lua
 Modules\Supply.lua
 Modules\Mute.lua
 Modules\Usable.lua
+Modules\Custom.lua
 Modules\Restock.lua
 Modules\Style.lua
 Modules\Display.lua

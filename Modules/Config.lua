@@ -23,6 +23,7 @@ local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
 local Restock = ns.Restock
+local Custom = ns.Custom
 local reagentEntries = ns.reagentEntries
 local knownCache = ns.knownCache
 local shownKeys = ns.shownKeys
@@ -215,8 +216,10 @@ function RefreshConfig()
     Cfg.RefreshPet()
     Cfg.RefreshRanks()
     Cfg.RefreshQuiet()
+    Custom.RefreshSettings()   -- eigene Buffs (Tab "Weitere Buffs")
     config.elixirEmpty:SetTextColor(ExpOn("expElixirs") and 0.6 or 0.4, ExpOn("expElixirs") and 0.6 or 0.4, 0.4)
     Cfg.SyncDropdown(config.soundDD, true)
+    config.chatCB:SetChecked(db.chatWarnings ~= false)
     local scalePct = math.floor(Display.SavedScale() * 100 + 0.5)
     local alphaPct = math.floor(math.max(0.3, math.min(1, tonumber(db.alpha) or 1)) * 100 + 0.5)
     Cfg.SyncSlider(config.scaleSlider, scalePct, L.SIZE:format(scalePct), true)
@@ -948,7 +951,7 @@ function Cfg.FinishTab(p, y)
     p:SetSize(Cfg.WIDTH, -y + 10)
 end
 
--- Tab "Anzeige": Knopfreihe, Grundeinstellungen, Stil, Ton, Taste, Warnung vor Ablauf
+-- Tab "Anzeige": Knopfreihe, Grundeinstellungen, Stil, Ton, Warnungen im Chat, Taste, Warnung vor Ablauf
 function Cfg.BuildDisplayTab()
     local p = Cfg.NewTab("display", "TAB_DISPLAY")
     local y = -8
@@ -1029,7 +1032,18 @@ function Cfg.BuildDisplayTab()
         end,
         text = function() return Sound.Label(db.sound) end,
     })
-    y = y - 38
+    y = y - 34
+    -- Warnungen im Chat (db.chatWarnings, nil = an); Ton und Zeilen bleiben unberührt
+    config.chatCB = Cfg.MakeCheck(p, L.CHAT_WARNINGS, 16, y, function(self)
+        db.chatWarnings = self:GetChecked() and true or false
+    end)
+    y = y - 22
+    local chatNote = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    chatNote:SetPoint("TOPLEFT", 44, y)
+    chatNote:SetWidth(Cfg.WIDTH - 60)
+    chatNote:SetJustifyH("LEFT")
+    chatNote:SetText(L.CHAT_WARNINGS_NOTE)
+    y = y - 24
 
     -- Größe und Deckkraft der Warnliste (im Kampf erst danach; Menüs bleiben unverändert)
     config.scaleSlider = Cfg.MakeSlider(p, "BuffReminderScale", 24, y, 50, 200, 5, function(v)
@@ -1331,7 +1345,7 @@ function Cfg.MakeScrollCell(parent, e, col, row)
 end
 
 -- Tab "Weitere Buffs" (Buffs aktiv halten): allgemeine Buffs, "Nur in Instanzen" mit Hinweis,
--- Steine/Öle/Gifte, Elixiere mit Liste, Rollen mit Liste, Verfolgung
+-- Steine/Öle/Gifte, Elixiere mit Liste, Rollen mit Liste, Verfolgung, eigene Buffs (beta)
 function Cfg.BuildOtherTab()
     Cfg.NewTab("other", "TAB_OTHER")
     local f = Cfg.NewSection("other", 26 * #GENERAL_BUFFS)
@@ -1402,6 +1416,9 @@ function Cfg.BuildOtherTab()
     config.trackEmpty = Cfg.trackSection:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     config.trackEmpty:SetPoint("TOPLEFT", 44, -2)
     config.trackEmpty:SetText(L.TRACK_EMPTY)
+    -- Eigene Buffs (beta): Schalter, Liste, Eingabefelder (Custom.lua); darunter "(beta) = …"
+    Custom.BuildSettings()
+    Cfg.FooterSection("other")
     Cfg.LayoutElixirs()   -- ordnet auch den Tab an
 end
 

@@ -413,6 +413,7 @@ function Demo.Ids()
         for _, r in ipairs(src) do items[#items + 1] = r[1] end
     end
     for _, id in ipairs(Demo.SUPPLY_ITEMS) do items[#items + 1] = id end
+    items[#items + 1] = ns.Custom.DEMO_ITEM   -- Beispiel der eigenen Buffs (Bild "Weitere Buffs")
     for i = 1, Demo.DEMON_COUNT do spells[#spells + 1] = Pet.DEMONS[i] end
     return spells, items
 end
@@ -642,6 +643,15 @@ function Demo.RestoreSupplies(s)
     if RefreshConfig then RefreshConfig() end
 end
 
+-- Bild "Weitere Buffs": ein Beispiel-Eintrag in den eigenen Buffs (einmal je Lauf); vorher die
+-- Liste cdb.customBuffs sichern (Demo.Restore stellt sie wieder her)
+function Demo.InjectCustom()
+    local sv = Demo.saved
+    if not sv or sv.custom or not ns.Custom.ready then return end
+    sv.custom = Demo.Copy(cdb.customBuffs)
+    ns.Custom.InjectDemo()
+end
+
 -- Gemerkten Zustand wiederherstellen (im Kampf erst nach PLAYER_REGEN_ENABLED)
 function Demo.Restore()
     local sv = Demo.saved
@@ -658,6 +668,11 @@ function Demo.Restore()
     end
     for name, v in pairs(sv.cvars) do Demo.SetCVar(name, v) end
     if sv.supplies then Demo.RestoreSupplies(sv.supplies) end
+    if sv.custom then
+        Demo.Refill(cdb.customBuffs, sv.custom)   -- eigene Buffs: Beispiel wieder entfernen
+        ns.Custom.Rebuild()
+        if RefreshConfig then RefreshConfig() end
+    end
     db.style, db.iconsOnly = sv.style, sv.iconsOnly
     db.cfgTab = sv.cfgTab                    -- gemerkten Tab der Einstellungen wiederherstellen
     if State.config then Cfg.SelectTab(sv.cfgTab) end
@@ -910,6 +925,7 @@ function Demo.RunSettingsShot(i, s)
         Display.ApplyStyle()
     end
     if s.settings == "supplies" then Demo.InjectSupplies() end
+    if s.settings == "other" then Demo.InjectCustom() end
     if not (State.config and State.config:IsVisible()) then ToggleConfig() end
     Demo.After(0.5, function()
         if not Demo.ShowTab(s.settings) then Demo.Skip(i, s, L.DEMO_SKIP_TAB:format(s.settings)); return end

@@ -16,6 +16,7 @@ local Scroll = ns.Scroll
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Ranks = ns.Ranks
+local Custom = ns.Custom
 local entries = ns.entries
 local knownCache = ns.knownCache
 local missing = ns.missing
@@ -46,6 +47,7 @@ local function EntryLabel(e)
     if e.kind == "scroll" then return Scroll.Label(e) end
     if e.kind == "supply" then return Supply.Label(e) end
     if e.kind == "rank" then return Ranks.Label(e) end
+    if e.kind == "custom" then return Custom.Label(e) end
     if e.label then   -- Variantengruppen: Grundwort + bekannte Varianten (Variant.GroupLabel)
         return e.variantClass and Variant.GroupLabel(e.variantClass, e.key, e.label) or L[e.label]
     end
@@ -64,6 +66,7 @@ local function EntryIcon(e)
     if e.kind == "pet" then return Pet.Icon(e) end
     if e.kind == "supply" then return Supply.Icon(e) end
     if e.kind == "rank" then return Ranks.Icon(e) end
+    if e.kind == "custom" then return Custom.Icon(e) end
     if e.kind == "scroll" then
         -- Icon der Rolle des Linksklicks, sonst der Rolle I der Art
         local c = Scroll.Choices(e)[1]
@@ -336,6 +339,7 @@ local function ComputeKnown(e)
     end
     if e.general then return true end
     if e.kind == "supply" then return true end   -- Vorräte: Einträge gibt es nur für passende Klassen
+    if e.kind == "custom" then return true end   -- eigene Buffs: Zeile auch ohne Item/Zauber (nur Erinnerung)
     local lvl = UnitLevel("player") or 1
     if e.levelOnly then return lvl >= (e.level or 1) end
     for _, id in ipairs(e.knownIds or e.ids or {}) do
@@ -369,6 +373,8 @@ local function IsEnabled(e)
     if e.kind == "reagent" then return ExpOn("expReagents") and ReagentThreshold(e.item) > 0 end
     -- Vorräte (Munition, Seelensplitter, Tierfutter, eigene Items): gleicher Schalter wie Reagenzien
     if e.kind == "supply" then return ExpOn("expReagents") and Supply.Enabled(e) end
+    -- eigene Buffs: Schalter expCustomBuffs und Häkchen in der Liste (pro Charakter)
+    if e.kind == "custom" then return Custom.Enabled(e) end
     -- Klassen-Verbrauchsgüter: nur mit aktivem Schalter
     if e.kind == "conjure" and not ExpOn("expConsumables") then return false end
     -- Verfolgungs-Erinnerung: nur mit Schalter (gewünschte gelernt: knownCache)

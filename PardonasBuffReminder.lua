@@ -167,6 +167,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         cdb.supplyRefill = cdb.supplyRefill or {}     -- Vorrat-Key -> Zielmenge "Auffüllen auf"
         cdb.rankAccept = cdb.rankAccept or {}         -- Spell-ID -> true: genau dieser Rang akzeptiert
         cdb.rankAcceptAll = cdb.rankAcceptAll or {}   -- Zaubername -> Spell-ID: alle Ränge akzeptiert
+        ns.Custom.OnLoad()                        -- cdb.customBuffs: eigene Buffs (anlegen, prüfen)
         Mute.OnLoad()                             -- cdb.muteAllUntil: abgelaufen verwerfen, sonst Ende-Timer
         Tracking.Migrate()                        -- frühere Einzelwahl -> cdb.trackSet
         if not Style.STYLES[db.style] then db.style = DEFAULTS.style end
@@ -249,6 +250,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
             end
         end
         Supply.Setup(class)   -- Vorräte: Munition, Seelensplitter, Tierfutter, eigene Items
+        ns.Custom.Setup()     -- eigene Buffs (cdb.customBuffs)
         RefreshKnown()
         Style.SyncFromLib()   -- Stil "Pardona" aus LP.Style (jetzt ist die höchste Lib-MINOR aktiv)
         ApplyLayout()
@@ -285,6 +287,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         if IsSecret(arg1) then return end
         if Demo.active then Demo.OnItemInfo(arg1) end   -- Demo: Vorladen fertig? Motive ergänzen
         Pet.OnItemInfo(arg1)   -- Tierfutter: angeforderte Item-Daten da
+        ns.Custom.OnItemInfo(arg1)   -- eigene Buffs: wartendes Item hinzufügen, Name/Icon nachgeladen
         if Eat.eatPending[arg1] then Eat.ResolveEatSpell(arg1, true) end   -- Ess-Aura jetzt ermittelbar
         if Items.foodPending[arg1] then Items.foodPending[arg1] = false end   -- DetectFood prüft neu
         if Items.bagCounts[arg1] then
@@ -514,6 +517,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(Ranks.DebugLine())
         dprint(Mute.DebugLine())
         dprint(Usable.DebugLine())
+        for _, line in ipairs(ns.Custom.DebugLines()) do dprint(line) end
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),
             tostring(db.locale)))
         for _, line in ipairs(Cfg.LibDiagLines()) do dprint(line) end
@@ -546,7 +550,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         db.expGroup, db.expReagents, db.expExpiry, db.expConsumables, db.expWeaponItems = nil, nil, nil, nil, nil
         db.expVariantMenu, db.expBlessings, db.expTracking = nil, nil, nil
         db.expElixirs, db.expScrolls, db.expPet, db.expRestock, db.expRanks = nil, nil, nil, nil, nil
-        db.expMuteAll, db.expQuietRested, db.expUsable = nil, nil, nil
+        db.expMuteAll, db.expQuietRested, db.expUsable, db.expCustomBuffs = nil, nil, nil, nil
         cdb.trackSet = nil                        -- Verfolgungen wieder Vorgabe
         cdb.petUnhappyOnly, cdb.petNoFoodWarn, cdb.demon = nil, nil, nil   -- Tier: Vorgaben
         cdb.ammoMin, cdb.shardMin, cdb.petFoodMin = nil, nil, nil   -- Vorräte: Standard-Mindestmengen

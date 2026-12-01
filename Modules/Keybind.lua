@@ -135,7 +135,8 @@ end
 -- Zeile für die Taste: zuerst die oberste Fehlt-Zeile mit Aktion (nicht "isst gerade", nicht eben
 -- benutzt); gibt es keine, die oberste Ablauf-Zeile mit Aktion (nicht eben benutzt); sonst nil.
 -- Rang-Zeilen (Warnung bei niedrigen Zauberrängen) werden immer übersprungen, ebenso Fehlt-Zeilen,
--- deren Zauber gerade nicht wirkbar ist (expUsable, r.usableBlocked aus Usable.Refresh).
+-- deren Zauber gerade nicht wirkbar ist (expUsable, r.usableBlocked aus Usable.Refresh), und eigene Buffs,
+-- deren Item nicht in den Taschen liegt oder abklingt (Custom.ApplyLook, ebenfalls r.usableBlocked).
 function Keybind.PickRow(n)
     if State.unlocked then return nil end   -- Verschiebe-Modus
     local order = Display.ScreenOrder(n)
