@@ -80,7 +80,7 @@ function Evaluate()
         end
         if #list == 0 and entries[1] then list[1] = entries[1] end
         if ExpOn("expRanks") then list[#list + 1] = Ranks.TestEntry() end   -- Beispiel-Rangzeile
-        if ExpOn("expCustomBuffs") then list[#list + 1] = ns.Custom.TestEntry() end   -- eigener Buff (Abklingzeit)
+        if ExpOn("expCustomBuffs") then list[#list + 1] = ns.Custom.TestEntry() end   -- eigener Buff (Fehlt-Zeile)
         Display.ShowRows(list)
         return
     end
@@ -110,6 +110,8 @@ function Evaluate()
         if not combat and GroupFeatureOn() then Group.GroupScanIfDue(now) end
         -- Isst der Spieler gerade? (nil auch bei nicht lesbarer Aura → normale Anzeige)
         if State.foodEntry then State.foodEntry.eatStart = Eat.FindEatStart(scan) end
+        -- Eigene Buffs: Fehlt-Zeile aus (Option) bzw. während der Abklingzeit unterdrückt (Custom.lua)
+        ns.Custom.BeginEval()
 
         for _, e in ipairs(entries) do
             local relevant = knownCache[e.key] and IsEnabled(e) and (not e.general or e.everywhere or instOk)
@@ -164,7 +166,11 @@ function Evaluate()
             -- zurückgestellte bzw. gerade zurückgekehrte ohne Chatzeile und Ton (Supply.Quiet)
             local hidden = missing[e.key] and (confirmed or eating) and Mute.Hides(e, hush)
             if hidden == "rested" and shownKeys[e.key] then quietKeep[#quietKeep + 1] = e.key end
-            if missing[e.key] and (confirmed or eating) and not hidden and not MuteRemaining(e.key) and not Supply.Hidden(e) then
+            -- Eigene Buffs: keine Zeile (also keine Chatzeile, kein Ton, nicht in shownKeys); nach der
+            -- Abklingzeit erscheint sie als neue Erinnerung
+            local customHide = e.kind == "custom" and ns.Custom.HidesMissing(e, now, relevant and missing[e.key] == true)
+            if missing[e.key] and (confirmed or eating) and not hidden and not customHide
+                and not MuteRemaining(e.key) and not Supply.Hidden(e) then
                 list[#list + 1] = e
                 if not combat and not shownKeys[e.key] and not eating and not Supply.Quiet(e) then
                     newOnes = true
@@ -205,6 +211,7 @@ function Evaluate()
                 end
             end
         end
+        ns.Custom.EndEval(now)   -- Timer auf das früheste Abklingzeit-Ende (Fehlt-Zeile pünktlich)
         -- Munition unter der kritischen Grenze: im Kampf rote Meldung + Ton (nicht bei Stummschaltung)
         if Mute.AllowAmmoAlert(hush) then Supply.AmmoAlert(combat) end
         -- Niedrige Zauberränge: sichtbar außerhalb des Kampfes sofort, sonst nach dem Kampf

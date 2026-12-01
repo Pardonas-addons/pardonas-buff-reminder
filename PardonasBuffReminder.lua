@@ -267,6 +267,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         Supply.RegisterEvents(self, SafeRegisterEvent)   -- Vorräte: Ruhebereich, Händler, Bank
         Restock.RegisterEvents(self, SafeRegisterEvent)  -- Auffüllen: Händlerliste, Gold
         Usable.RegisterEvents(SafeRegisterEvent)         -- nicht wirkbar: eigener Frame (Mana, Abklingzeit)
+        ns.Custom.RegisterEvents(SafeRegisterEvent)      -- eigene Buffs: Abklingzeit-Ende (eigener Frame)
         -- 1-s-Ticker: Prüfung; danach Abklingzeit-Text der nicht wirkbaren Zeilen (auch im Kampf)
         C_Timer.NewTicker(1, function() Evaluate(); Usable.Tick() end)
         return

@@ -220,7 +220,7 @@ function Usable.TestState(n, now)
 end
 
 -- Sichtbare Zeilen neu bewerten (auch im Kampf: nur Optik). Eigene Buffs (Custom.lua) setzen danach
--- ihre eigene Optik (nicht in den Taschen / Abklingzeit), auch wenn der Schalter expUsable aus ist.
+-- ihre eigene Optik (nicht in den Taschen), auch wenn der Schalter expUsable aus ist.
 -- Hat sich "nicht wirkbar" einer Zeile geändert, außerhalb des Kampfes die Taste neu belegen (außer
 -- noKeybind: ShowRows belegt selbst).
 function Usable.Refresh(noKeybind)
@@ -246,7 +246,7 @@ function Usable.Refresh(noKeybind)
         r.usableState, r.usableInfo, r.usableId = state, info, spell and (id or spell) or nil
         Usable.ApplyLook(r, state, info)
         local blocked = state ~= nil
-        if r:IsShown() and r.entry and r.entry.kind == "custom" then blocked = ns.Custom.ApplyLook(r, now) end
+        if r:IsShown() and r.entry and r.entry.kind == "custom" then blocked = ns.Custom.ApplyLook(r) end
         if (r.usableBlocked or false) ~= blocked then changed = true end
         r.usableBlocked = blocked
     end

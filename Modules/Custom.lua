@@ -1,7 +1,8 @@
 -- Pardona's Buff Reminder – Eigene Buffs (Schalter expCustomBuffs, beta): Buffs, die der Spieler selbst
 -- hinzufügt – per Item (Benutzen-Effekt) oder per Zauber-ID bzw. Buff-Name. Daten pro Charakter,
 -- Erkennung über den gemeinsamen Aura-Scan, Warnzeile (Item benutzen / Zauber wirken, nicht in den
--- Taschen, Abklingzeit), Abschnitt "Eigene Buffs" im Tab "Weitere Buffs", /br test und /br debug.
+-- Taschen; keine Zeile während der Abklingzeit), Optionen je Eintrag (Fehlt-/Ablauf-Warnung),
+-- Abschnitt "Eigene Buffs" im Tab "Weitere Buffs", /br test und /br debug.
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua, Supply.lua; zur Laufzeit:
 -- ns.Evaluate (Evaluate.lua), ns.RefreshConfig und Cfg.* (Config.lua), Display.* (Display.lua),
 -- Usable.* (Usable.lua)
@@ -46,7 +47,8 @@ ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
 
 ---------------------------------------------------------------------------
 -- Daten: cdb.customBuffs = { rec, ... } in Reihenfolge des Hinzufügens, höchstens Custom.MAX.
---   rec = { item = Item-ID | nil, spell = Spell-ID | nil, name = Buff-Name, off = true | nil }
+--   rec = { item = Item-ID | nil, spell = Spell-ID | nil, name = Buff-Name, off = true | nil,
+--           noMissing = true | nil (keine Fehlt-Zeile), noExpiry = true | nil (keine Ablauf-Zeile) }
 --   Item       : item + spell/name des Benutzen-Effekts (C_Item.GetItemSpell); Linksklick benutzt
 --                das Item (type=item wie Essen/Fläschchen)
 --   Zauber-ID  : spell + name (C_Spell.GetSpellInfo); kennt der Spieler den Zauber, wirkt der
@@ -56,13 +58,18 @@ ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
 -- Erkennung: Aura mit der Spell-ID oder – weil Item-Zauber und Aura-ID abweichen können – mit
 -- gleichem Namen (exakt oder normalisiert); läuft über CheckMissing/Expiry.Left (idSet, names,
 -- normNames). Secret-Werte im Kampf: Zustand bleibt (CheckMissing liefert nil).
+-- Abklingzeit: fehlt der Buff und klingt sein Item/Zauber ab (echte Abklingzeit, nicht die GCD),
+-- gibt es keine Zeile (keine Chatzeile, kein Ton, die Taste übergeht ihn; Custom.HidesMissing aus
+-- Evaluate). Danach erscheint die Fehlt-Zeile als neue Erinnerung – pünktlich per Timer auf das
+-- Ende (Custom.EndEval/ScheduleCheck) und gedrosselt nach BAG_UPDATE_COOLDOWN/SPELL_UPDATE_COOLDOWN.
 -- Einträge: kind = "custom", key "custom_item_<ID>" | "custom_spell_<ID>" | "custom_name_<Name>".
 ---------------------------------------------------------------------------
 Custom.MAX = 20
 Custom.list = {}          -- Einträge in Reihenfolge von cdb.customBuffs
 Custom.pending = {}       -- Item-ID -> true: wartet auf Item-Daten (GET_ITEM_INFO_RECEIVED)
-Custom.DEMO_ITEM = 12451  -- Juju-Macht: Beispiel für /br test und das Demo-Bild (Benutzen-Buff, Abklingzeit)
-Custom.TEST_COOLDOWN = 25 -- /br test: Beispiel-Abklingzeit (Sek. nach Ende der Testanzeige)
+Custom.DEMO_ITEM = 12451  -- Juju-Macht: Beispiel für /br test und das Demo-Bild (Benutzen-Buff)
+Custom.THROTTLE = 0.2     -- Sek. Drosselung der Abklingzeit-Events
+Custom.timerGen = 0       -- Generationszähler des Timers auf das Abklingzeit-Ende (nur der letzte zählt)
 
 -- Schlüssel eines Datensatzes
 function Custom.Key(rec)
@@ -247,23 +254,93 @@ function Custom.ItemCooldown(id, now)
     return nil
 end
 
--- Zustand der Zeile: "nobag" (Item nicht da), "cooldown" + Restzeit, sonst nil
-function Custom.State(e, now)
-    if e.test then
-        return "cooldown", math.max(1, Usable.testUntil + Custom.TEST_COOLDOWN - now)
-    end
+-- Zustand der Zeile: "nobag" (Item nicht da), sonst nil
+function Custom.State(e)
+    if e.test then return nil end
+    local rec = e.custom
+    if rec.item and Custom.HasItem(rec.item) == false then return "nobag" end
+    return nil
+end
+
+-- Restzeit der Abklingzeit des Items bzw. bekannten Zaubers in Sek.; nil = keine / nicht lesbar
+-- (Item nicht in den Taschen: keine – dann zeigt die Zeile "Nicht in den Taschen")
+function Custom.CooldownLeft(e, now)
+    if e.test then return nil end
     local rec = e.custom
     if rec.item then
-        if Custom.HasItem(rec.item) == false then return "nobag" end
-        local left = Custom.ItemCooldown(rec.item, now)
-        if left then return "cooldown", left end
-        return nil
+        if Custom.HasItem(rec.item) == false then return nil end
+        return Custom.ItemCooldown(rec.item, now)
     end
     local spell = Custom.KnownSpell(e)
     local id = spell and Usable.SpellId(spell)
-    local left = id and Usable.CooldownLeft(id, now)
-    if left then return "cooldown", left end
-    return nil
+    if not id then return nil end
+    return Usable.CooldownLeft(id, now)
+end
+
+-- Evaluate: Beginn eines Durchlaufs (frühestes Abklingzeit-Ende sammeln)
+function Custom.BeginEval()
+    Custom.nextLeft = nil
+end
+
+-- Evaluate: Fehlt-Zeile dieses Eintrags unterdrücken? (Option "Erinnern, wenn er fehlt" aus oder
+-- Item/Zauber klingt ab). isMissing = Buff fehlt. Setzt e.cdHidden (Restzeit, für /br debug).
+function Custom.HidesMissing(e, now, isMissing)
+    e.cdHidden = nil
+    if e.kind ~= "custom" or e.test or not isMissing then return false end
+    if e.custom.noMissing then return true end
+    local left = Custom.CooldownLeft(e, now)
+    if not left then return false end
+    e.cdHidden = left
+    if not Custom.nextLeft or left < Custom.nextLeft then Custom.nextLeft = left end
+    return true
+end
+
+-- Evaluate: Ende eines Durchlaufs – Timer auf das früheste Abklingzeit-Ende stellen (neu nur, wenn
+-- sich das Ende verschoben hat: der 1-s-Ticker ruft Evaluate ständig)
+function Custom.EndEval(now)
+    local left = Custom.nextLeft
+    if not left then
+        if Custom.timerAt then
+            Custom.timerAt = nil
+            Custom.timerGen = Custom.timerGen + 1
+        end
+        return
+    end
+    local at = now + left
+    if Custom.timerAt and math.abs(Custom.timerAt - at) < 0.25 then return end
+    Custom.ScheduleCheck(left, at)
+end
+
+-- Timer auf das Abklingzeit-Ende (Generationszähler: nur der zuletzt gestellte zählt)
+function Custom.ScheduleCheck(left, at)
+    Custom.timerGen = Custom.timerGen + 1
+    Custom.timerAt = at
+    if not (C_Timer and C_Timer.After) then return end
+    local gen = Custom.timerGen
+    C_Timer.After(left + 0.1, function()
+        if gen ~= Custom.timerGen then return end
+        Custom.timerAt = nil
+        ns.Evaluate()
+    end)
+end
+
+-- BAG_UPDATE_COOLDOWN / SPELL_UPDATE_COOLDOWN: gedrosselt neu auswerten (nur mit eigenen Buffs)
+function Custom.OnCooldownEvent()
+    if Custom.evPending or #Custom.list == 0 or not ExpOn("expCustomBuffs") then return end
+    Custom.evPending = true
+    C_Timer.After(Custom.THROTTLE, function()
+        Custom.evPending = false
+        ns.Evaluate()
+    end)
+end
+
+-- Events auf eigenem Frame; reg = SafeRegisterEvent (IsEventValid + pcall)
+function Custom.RegisterEvents(reg)
+    local f = CreateFrame("Frame")
+    reg(f, "BAG_UPDATE_COOLDOWN")
+    reg(f, "SPELL_UPDATE_COOLDOWN")
+    f:SetScript("OnEvent", Custom.OnCooldownEvent)
+    Custom.frame = f
 end
 
 ---------------------------------------------------------------------------
@@ -271,7 +348,7 @@ end
 ---------------------------------------------------------------------------
 -- Zeile füllen (aus Display.ShowRows; nur außerhalb des Kampfes). Item: secure type=item wie
 -- Essen/Fläschchen, nur wenn es in den Taschen liegt; Zauber: type=spell. Mit "Linksklick zaubert
--- Buff" aus keine Aktion. Optik für "nicht in den Taschen"/Abklingzeit: Custom.ApplyLook.
+-- Buff" aus keine Aktion. Optik für "nicht in den Taschen": Custom.ApplyLook.
 function Custom.FillRow(r, e, st, isExp)
     Display.SetRowLines(r, false)
     local rec, action, hint = e.custom, nil, L.HINT_MUTE
@@ -308,18 +385,16 @@ function Custom.FillRow(r, e, st, isExp)
     Display.SetRowHint(r, hint)
 end
 
--- Optik "nicht in den Taschen" (Icon grau) bzw. "Bereit in m:ss" (aus Usable.Refresh nach dessen
--- Zurücksetzen; auch im Kampf: nur Icon und FontStrings). Rückgabe: true = Taste überspringt die Zeile
-function Custom.ApplyLook(r, now)
-    local state, left = Custom.State(r.entry, now)
+-- Optik "nicht in den Taschen" (Icon grau; aus Usable.Refresh nach dessen Zurücksetzen; auch im
+-- Kampf: nur Icon und FontStrings). Rückgabe: true = Taste überspringt die Zeile
+function Custom.ApplyLook(r)
+    local state = Custom.State(r.entry)
     local text
     if state == "nobag" then
         Usable.SetIconLook(r.icon, true)
         text = L.CUSTOM_NOT_IN_BAGS
-    elseif state == "cooldown" then
-        text = L.USABLE_COOLDOWN:format(Usable.FormatTime(left))
     end
-    r.customState, r.customLeft = state, left
+    r.customState = state
     if text then
         r.hint:SetText(text)
         r.hint:SetTextColor(Usable.GREY[1], Usable.GREY[2], Usable.GREY[3], 1)
@@ -328,7 +403,7 @@ function Custom.ApplyLook(r, now)
     return state ~= nil
 end
 
--- /br test: Beispielzeile mit Abklingzeit (erster eigener Buff, sonst Custom.DEMO_ITEM)
+-- /br test: normale Fehlt-Zeile eines eigenen Buffs (erster eigener Buff, sonst Custom.DEMO_ITEM)
 function Custom.TestEntry()
     local rec = (cdb and cdb.customBuffs[1]) or { item = Custom.DEMO_ITEM }
     local e = Custom.testEntry
@@ -429,6 +504,14 @@ function Custom.SetEnabled(e, on)
     e.custom.off = (not on) or nil
     NoteDeferred()
     ns.Evaluate()
+    ns.RefreshConfig()   -- Optionen der Zeile grau bzw. aktiv
+end
+
+-- Optionen je Eintrag: field = "noMissing" | "noExpiry"; on = Warnung an (gespeichert wird nur "aus")
+function Custom.SetOption(e, field, on)
+    e.custom[field] = (not on) or nil
+    NoteDeferred()
+    ns.Evaluate()
 end
 
 -- GET_ITEM_INFO_RECEIVED: wartendes Item erneut hinzufügen; Name/Icon eigener Items nachgeladen.
@@ -488,8 +571,10 @@ end
 -- Feld "Item hinzufügen", Feld "Buff (Zauber-ID oder Name)" mit Knopf, Hinweis, Fehlerzeile.
 -- Die Liste ist eingeklappt, solange der Schalter aus ist (Demo-Modus: immer sichtbar).
 ---------------------------------------------------------------------------
-Custom.ROW_H = 26
+Custom.ROW_H = 32
 Custom.BOX_X = 180   -- Eingabefelder (Beschriftung links davon, lang auf Deutsch)
+Custom.NAME_W = 200  -- Breite von Name und Herkunft (x 72-272)
+Custom.OPT_X = { 278, 340 }   -- Optionen "Fehlt" und "Ablauf" (Häkchen; Kurzbeschriftung rechts davon)
 
 function Custom.SectionShown()
     return ExpOn("expCustomBuffs") or Demo.active == true
@@ -559,7 +644,32 @@ function Custom.BuildSettings()
     Custom.Layout()
 end
 
--- Listenzeile: Häkchen, Icon, Name, Herkunft, Entfernen (x)
+-- Tooltip: Titel und optional ein Erklärungstext darunter
+function Custom.SetTooltip(frame, title, text)
+    frame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(title, 1, 1, 1)
+        if text then GameTooltip:AddLine(text, nil, nil, nil, true) end
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function(self)
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+end
+
+-- Kleines Häkchen mit Kurzbeschriftung für eine Option je Eintrag (field = "noMissing" | "noExpiry")
+function Custom.MakeOption(parent, w, field, short, title, tip)
+    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    cb:SetSize(20, 20)
+    cb:SetScript("OnClick", function(self) Custom.SetOption(w.entry, field, self:GetChecked() and true or false) end)
+    Custom.SetTooltip(cb, title, tip)
+    cb.label = Custom.MakeLabel(parent, short)
+    cb.label:SetPoint("LEFT", cb, "RIGHT", 0, 0)
+    return cb
+end
+
+-- Listenzeile (zweizeilig): Häkchen, Icon, Name mit Herkunft darunter, Optionen "Fehlt"/"Ablauf"
+-- (kleine Häkchen mit Kurzbeschriftung, voller Text im Tooltip), Entfernen (x)
 function Custom.MakeRow(parent)
     local w = {}
     w.cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
@@ -569,29 +679,41 @@ function Custom.MakeRow(parent)
     w.icon:SetSize(20, 20)
     w.icon:SetPoint("LEFT", w.cb, "RIGHT", 4, 0)
     w.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    w.status = Custom.MakeLabel(parent)
-    w.status:SetJustifyH("RIGHT")
     w.name = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    w.name:SetPoint("LEFT", w.icon, "RIGHT", 8, 0)
-    w.name:SetPoint("RIGHT", w.status, "LEFT", -8, 0)
+    w.name:SetPoint("BOTTOMLEFT", w.icon, "RIGHT", 8, 1)
+    w.name:SetWidth(Custom.NAME_W)
     w.name:SetJustifyH("LEFT")
     w.name:SetWordWrap(false)
+    w.status = Custom.MakeLabel(parent)
+    w.status:SetPoint("TOPLEFT", w.icon, "RIGHT", 8, -1)
+    w.status:SetWidth(Custom.NAME_W)
+    w.status:SetWordWrap(false)
+    w.optMissing = Custom.MakeOption(parent, w, "noMissing", L.CUSTOM_OPT_MISSING_SHORT, L.CUSTOM_OPT_MISSING,
+        L.CUSTOM_OPT_MISSING_TIP)
+    w.optExpiry = Custom.MakeOption(parent, w, "noExpiry", L.CUSTOM_OPT_EXPIRY_SHORT, L.CUSTOM_OPT_EXPIRY,
+        L.CUSTOM_OPT_EXPIRY_TIP)
     w.remove = Cfg.MakeButton(parent, "x", 22)
     w.remove:SetScript("OnClick", function() Custom.Remove(w.entry) end)
-    w.remove:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L.SUPPLY_REMOVE, 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    w.remove:SetScript("OnLeave", function(self)
-        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-    end)
+    Custom.SetTooltip(w.remove, L.SUPPLY_REMOVE)
     return w
 end
 
 function Custom.ShowRow(w, show)
-    for _, obj in ipairs({ w.cb, w.icon, w.name, w.status, w.remove }) do
+    for _, obj in ipairs({ w.cb, w.icon, w.name, w.status, w.optMissing, w.optMissing.label, w.optExpiry,
+        w.optExpiry.label, w.remove }) do
         if show then obj:Show() else obj:Hide() end
+    end
+end
+
+-- Option einer Zeile setzen (aktiv nur, wenn der Eintrag an ist)
+function Custom.RefreshOption(cb, checked, active)
+    cb:SetChecked(checked)
+    if active then
+        cb:Enable()
+        cb.label:SetTextColor(1, 1, 1)
+    else
+        cb:Disable()
+        cb.label:SetTextColor(0.5, 0.5, 0.5)
     end
 end
 
@@ -608,11 +730,13 @@ function Custom.Layout()
         end
         w.entry = e
         w.cb:ClearAllPoints()
-        w.cb:SetPoint("TOPLEFT", 16, y)
-        w.status:ClearAllPoints()
-        w.status:SetPoint("RIGHT", f, "TOPLEFT", 396, y - 12)
+        w.cb:SetPoint("TOPLEFT", 16, y - 4)
+        w.optMissing:ClearAllPoints()
+        w.optMissing:SetPoint("TOPLEFT", Custom.OPT_X[1], y - 6)
+        w.optExpiry:ClearAllPoints()
+        w.optExpiry:SetPoint("TOPLEFT", Custom.OPT_X[2], y - 6)
         w.remove:ClearAllPoints()
-        w.remove:SetPoint("TOPLEFT", 402, y - 1)
+        w.remove:SetPoint("TOPLEFT", 402, y - 5)
         Custom.ShowRow(w, true)
         y = y - Custom.ROW_H
     end
@@ -664,6 +788,8 @@ function Custom.RefreshSettings()
             w.icon:SetDesaturated(not on)
             w.name:SetText(Custom.Label(e))
             if on then w.name:SetTextColor(1, 1, 1) else w.name:SetTextColor(0.5, 0.5, 0.5) end
+            Custom.RefreshOption(w.optMissing, e.custom.noMissing ~= true, on)
+            Custom.RefreshOption(w.optExpiry, e.custom.noExpiry ~= true, on)
             local left = MuteRemaining(e.key)
             if left then
                 w.status:SetText(L.MUTED:format(Cfg.FormatMute(left)))
@@ -690,11 +816,13 @@ function Custom.InjectDemo()
 end
 
 ---------------------------------------------------------------------------
--- /br debug: Kopfzeile und je Eintrag ID/Name, Herkunft, vorhanden/fehlt, Abklingzeit
+-- /br debug: Kopfzeile und je Eintrag ID/Name, Herkunft, vorhanden/fehlt, Abklingzeit, Optionen
+-- (missing/expiry on/off) und "cooldown <Sek.> (hidden)", wenn die Fehlt-Zeile deshalb fehlt
 ---------------------------------------------------------------------------
 function Custom.DebugLines()
     local lines = { ("custom: expCustomBuffs=%s n=%d"):format(tostring(ExpOn("expCustomBuffs")), #Custom.list) }
     local now = GetTime()
+    local function onOff(v) return v and "off" or "on" end
     for _, e in ipairs(Custom.list) do
         local rec = e.custom
         local id
@@ -707,10 +835,13 @@ function Custom.DebugLines()
         end
         local m = missing[e.key]
         local state = (m == true and "missing") or (m == false and "present") or "unknown"
-        local st, left = Custom.State(e, now)
+        local st, left = Custom.State(e), Custom.CooldownLeft(e, now)
         local src = rec.item and "item" or (Custom.KnownSpell(e) and "spell" or "buff")
-        lines[#lines + 1] = ("  %s %s source=%s %s cooldown=%d%s%s"):format(id, Custom.Label(e), src, state,
-            left and math.ceil(left) or 0, st == "nobag" and " notInBags" or "", rec.off and " off" or "")
+        local cd = ("cooldown=%d"):format(left and math.ceil(left) or 0)
+        if e.cdHidden and left then cd = ("cooldown %d (hidden)"):format(math.ceil(left)) end
+        lines[#lines + 1] = ("  %s %s source=%s %s %s missing=%s expiry=%s%s%s"):format(id, Custom.Label(e), src,
+            state, cd, onOff(rec.noMissing), onOff(rec.noExpiry), st == "nobag" and " notInBags" or "",
+            rec.off and " off" or "")
     end
     return lines
 end

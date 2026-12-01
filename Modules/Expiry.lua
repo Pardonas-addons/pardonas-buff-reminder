@@ -48,6 +48,8 @@ function Expiry.Eligible(e)
         or e.kind == "supply" then
         return false
     end
+    -- eigene Buffs: Option "Vor Ablauf warnen" je Eintrag (cdb.customBuffs, noExpiry)
+    if e.kind == "custom" then return not (e.custom and e.custom.noExpiry) end
     if e.general then
         return e.itemKind == "food" or e.itemKind == "flask" or e.itemKind == "elixir" or e.itemKind == "scroll"
             or e.weaponItems == true

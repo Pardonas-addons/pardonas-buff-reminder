@@ -95,7 +95,7 @@ The settings page (Options → AddOns → Pardona's Addons → Buff Reminder, or
   4. Elixirs with the list of known elixirs (tick the ones you want).
   5. Scrolls with the six scroll types in two columns of three (checkbox, icon, name, count; long names are shortened, the full name is in the tooltip).
   6. Tracking reminder with one checkbox per tracking (Abilities and Minimap).
-  7. Your buffs (beta) with a short note; below it the list of your own buffs (checkbox, icon, name, source, x to remove; "No buffs yet." while empty), the "Add item" field, the "Buff (spell ID or name)" field with its Add button, a hint and a line for error messages (see [Custom buffs](#optional-and-experimental-features)).
+  7. Your buffs (beta) with a short note; below it the list of your own buffs (checkbox, icon, name, source, the options Missing and Expiry, x to remove; "No buffs yet." while empty), the "Add item" field, the "Buff (spell ID or name)" field with its Add button, a hint and a line for error messages (see [Custom buffs](#optional-and-experimental-features)).
 - **Ranks** (all classes) – Low spell rank warning (beta) with a short explanation; below it the list of accepted ranks (icon, name, "Rank N" or "all ranks", x to remove; "No accepted ranks yet." while empty).
 - **Supplies** (carry enough): Class consumables with the food/water threshold; Supplies warning with Restock at vendors below it and a short note on "remind me in the next town", one list of your reagents, ammunition, soul shards and pet food (each with "Min.", "Critical" and – except pet food – "Refill to" fields), "Your items" with the "Add item" field, and a note that only your bags are counted.
 - **Group** (only for classes with group buffs: Priest, Mage, Druid, Paladin) – Group buffs (beta), Check group buffs, "Check in" dropdown; for Paladins also Paladin blessings in group buffs (beta) with the Pally Power note.
@@ -119,7 +119,7 @@ Right-clicking a reminder opens one window in the selected style:
 
 ## Keybinding
 
-Under **Options > Keybindings > Pardona's Addons > Buff Reminder > Use top warning** you can bind a key. All Pardona addons share the "Pardona's Addons" section. Pressing the key does the same as a left-click on the topmost **missing** reminder on screen: cast the buff, eat, drink a flask, read a scroll, imbue the weapon, turn on tracking, call, revive or feed your pet, summon your demon, or the group action of a group buff line. If nothing is missing, it refreshes the topmost buff that is about to expire (expiry warning). The "eating" line and reminders without a click action (e.g. supply warnings, "No pet food") are skipped; with "Show when a spell cannot be cast right now" (beta) on, so are lines whose spell cannot be cast right now (missing reagent, not enough mana/rage/energy, cooldown) and, with Your buffs (beta), custom buff lines whose item is not in your bags or on cooldown – out of combat the key moves on to the next castable line, in combat it keeps the line it had when combat started. "Topmost" follows the screen: with "New warnings appear: above" the list grows upwards, so the most recently added reminder is checked first; with Compact "Icons only" the top row is checked left to right. If there is nothing to do, the key does nothing (also in move mode).
+Under **Options > Keybindings > Pardona's Addons > Buff Reminder > Use top warning** you can bind a key. All Pardona addons share the "Pardona's Addons" section. Pressing the key does the same as a left-click on the topmost **missing** reminder on screen: cast the buff, eat, drink a flask, read a scroll, imbue the weapon, turn on tracking, call, revive or feed your pet, summon your demon, or the group action of a group buff line. If nothing is missing, it refreshes the topmost buff that is about to expire (expiry warning). The "eating" line and reminders without a click action (e.g. supply warnings, "No pet food") are skipped; with "Show when a spell cannot be cast right now" (beta) on, so are lines whose spell cannot be cast right now (missing reagent, not enough mana/rage/energy, cooldown) and, with Your buffs (beta), custom buff lines whose item is not in your bags (custom buffs on cooldown show no line at all) – out of combat the key moves on to the next castable line, in combat it keeps the line it had when combat started. "Topmost" follows the screen: with "New warnings appear: above" the list grows upwards, so the most recently added reminder is checked first; with Compact "Icons only" the top row is checked left to right. If there is nothing to do, the key does nothing (also in move mode).
 
 - A reminder you just used (by key or by click) is skipped for 1.5 seconds, so an item is not used twice while bags and buffs update; the key moves on to the next reminder right away.
 - In combat the key keeps the action it had when combat started. Items – food, flasks, elixirs, scrolls, weapon items and pet food – work only once per combat, spells can be used repeatedly. When combat ends, the key follows the list again.
@@ -276,13 +276,17 @@ While a feature is off, it does nothing at all: no group lines, no group scans, 
 - **Custom buffs (beta)** – watch buffs the addon does not know, e.g. "Magical Awareness" from an Arcane Censer, a drum or a trinket. Switch "Your buffs" on the **Other Buffs** tab; the list is saved **per character** (up to 20 buffs).
   - **Add by item** – click into the "Add item" field, then shift-click the item in your bags, bank or a chat link, or drag it onto the field (an item ID or item link plus Enter works too). The buff is the item's use effect (name and spell ID from the game); items without a use effect are refused with a short message. Left-click on the reminder uses the item.
   - **Add by spell ID or name** – type into the "Buff (spell ID or name)" field and press Enter or Add. A number is taken as a spell ID (unknown IDs are refused with a message below the field); text is taken as the buff name as shown in your game language. If you know that spell, left-click casts it (highest rank, like the class buffs); otherwise the line only reminds you (hint "No item or spell to use").
-  - Each entry in the list shows its icon, name and source ("Item: Arcane Censer", "Spell" or "Buff only"), a checkbox to switch it off and an x to remove it. The same item, spell ID or name cannot be added twice.
+  - Each entry in the list shows its icon, name and source ("Item: Arcane Censer", "Spell" or "Buff only" below the name), a checkbox to switch it off, two small options and an x to remove it. The same item, spell ID or name cannot be added twice.
+  - **Per-buff options** (small checkboxes in each row, the tooltip shows the full text; both on by default):
+    - **Missing** – "Remind when missing": the "<Buff> missing" line.
+    - **Expiry** – "Warn before it runs out": the expiry warning for this buff (needs the Expiry warning switch).
+    - With "Remind when missing" off and the expiry warning on, the buff only shows up shortly before it runs out. With both off it shows nothing.
   - **Detection** – a buff counts as present if you have an aura with its spell ID or, because an item's spell and the aura can have different IDs, an aura with the same name (exact or ignoring case, spaces and hyphens). In combat, values the game hides keep the last known state.
   - **Reminder line** – works like every other reminder: "<Buff> missing" with chat warning and sound, expiry warning when it is about to run out (if the game tells the duration), right-click to mute, Mute all reminders, Quiet in rested areas and the "Use top warning" key. The icon is the item's icon, otherwise the spell icon.
     - **Item not in your bags** – the line stays with a grey icon and the hint "Not in your bags"; clicking does nothing and the key skips it.
-    - **Item on cooldown** – the hint shows "Ready in 0:25", counting down every second; the icon stays normal and the key skips the line out of combat. Spells you know show their cooldown the same way. This works even with "Show when a spell cannot be cast right now" off.
+    - **Item or spell on cooldown** – while the item or the spell you know is on cooldown (the global cooldown does not count), the missing buff shows no line, no chat warning and no sound, and the key ignores it – there is nothing to do yet. As soon as it is ready, the reminder appears as a new one (chat warning and sound). In combat the line follows the usual rules and appears after the fight.
   - Custom buffs are checked everywhere; "Other buffs only in instances" does not apply to them.
-  - `/br test` with the switch on adds an example line (your first custom buff, otherwise an example item) with a cooldown counting down.
+  - `/br test` with the switch on adds an example missing line (your first custom buff, otherwise an example item).
 
 ## Localization
 
@@ -308,14 +312,14 @@ Spell, item and tracking names as well as standard game texts come from the game
 | Command        | Description                                   |
 | -------------- | --------------------------------------------- |
 | `/br`          | Open the settings (Pardona's Addons → Buff Reminder) |
-| `/br test`     | Show a test reminder for 5 seconds (not in combat); with Your buffs (beta) on, an example custom buff line with a cooldown is added |
+| `/br test`     | Show a test reminder for 5 seconds (not in combat); with Your buffs (beta) on, an example custom buff line is added |
 | `/br move`     | Unlock the display to move it (not in combat) |
 | `/br lock`     | Lock the display again (not in combat)        |
 | `/br minimap`  | Show or hide the shared Pardona minimap button (all Pardona addons) |
 | `/br mute <1-1440> \| session` | Mute all reminders for N minutes or the session (beta; works even with the switch off) |
 | `/br unmute`   | Clear all mutes, including "Mute all reminders" |
 | `/br auras`    | List your active buffs with name and spell ID |
-| `/br debug`    | Print diagnostic state (reminders, eating detection, group, style, spell ranks, mute all / quiet in rested areas, not castable right now – switch and the state of the first three visible spell lines: spell ID and ok/reagent/power:<type>/cooldown:<seconds>/blocked, custom buffs – switch, number of entries and per entry ID or name, source, present/missing and cooldown seconds, locale) and the LibPardona diagnostics: active library copy (MINOR, from which addon, style/menu/diagnostics versions), the copy bundled with Buff Reminder and the library MINOR of each Pardona addon. With a library older than MINOR 6: "Lib diagnostics: not available (Lib < 6)" |
+| `/br debug`    | Print diagnostic state (reminders, eating detection, group, style, spell ranks, mute all / quiet in rested areas, not castable right now – switch and the state of the first three visible spell lines: spell ID and ok/reagent/power:<type>/cooldown:<seconds>/blocked, custom buffs – switch, number of entries and per entry ID or name, source, present/missing, cooldown seconds ("cooldown <seconds> (hidden)" while the missing line waits for the cooldown) and missing=on/off, expiry=on/off, locale) and the LibPardona diagnostics: active library copy (MINOR, from which addon, style/menu/diagnostics versions), the copy bundled with Buff Reminder and the library MINOR of each Pardona addon. With a library older than MINOR 6: "Lib diagnostics: not available (Lib < 6)" |
 | `/br reset`    | Reset position and settings (not in combat)   |
 
 ## Development
@@ -434,7 +438,7 @@ The addon code is split by topic. The TOC loads the files in this order: `Locale
 | `Modules/Supply.lua` | Supply warning (ammunition, soul shards, pet food, own items) |
 | `Modules/Mute.lua` | Mute all reminders and quiet in rested areas (state, expiry, filter for the check logic) |
 | `Modules/Usable.lua` | Not castable right now: reagent, resource, cooldown state of the visible spell lines (icon tint, hint) |
-| `Modules/Custom.lua` | Custom buffs (beta): per-character list, detection, reminder lines (use item / cast spell, not in bags, cooldown), settings section, test and debug lines |
+| `Modules/Custom.lua` | Custom buffs (beta): per-character list, detection, reminder lines (use item / cast spell, not in bags, no line during the cooldown), per-entry options, settings section, test and debug lines |
 | `Modules/Restock.lua` | Restock window at vendors |
 | `Modules/Style.lua` | Styles of the warning list and the right-click menu |
 | `Modules/Display.lua` | Warning list: anchor, rows (secure buttons), layout, clicks |
