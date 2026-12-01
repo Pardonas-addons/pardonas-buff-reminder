@@ -129,6 +129,15 @@ function Group.UnitUsable(unit)
     return true
 end
 
+-- Raid-Untergruppe (1-8) einer "raidN"-Unit; nil = nicht im Raid, API fehlt oder Secret-Wert
+function Group.UnitSubgroup(unit)
+    local idx = type(unit) == "string" and tonumber(unit:match("^raid(%d+)$"))
+    if not idx or not GetRaidRosterInfo then return nil end
+    local ok, _, _, sub = pcall(GetRaidRosterInfo, idx)
+    if ok and type(sub) == "number" and not IsSecret(sub) then return sub end
+    return nil
+end
+
 function Group.UnitClassFile(unit)
     local ok, _, class = pcall(UnitClass, unit)
     if ok and class and not IsSecret(class) then return class end
@@ -327,6 +336,7 @@ function Group.ScanGroup()
             scanned[#scanned + 1] = {
                 unit = unit, scan = scan, class = Group.UnitClassFile(unit),
                 short = short, full = Group.UnitFullName(unit), ukey = Group.UnitKey(unit),
+                subgroup = Group.UnitSubgroup(unit),
             }
         end
     end
@@ -346,6 +356,7 @@ function Group.ScanGroup()
                     st.missing[#st.missing + 1] = {
                         unit = info.unit, unitKey = info.ukey, name = uname,
                         fullName = info.full, variant = variant,
+                        class = info.class, subgroup = info.subgroup,
                     }
                 elseif m == nil then
                     st.unknown = true
@@ -407,11 +418,44 @@ function Group.GroupSpellFor(e, variant)
     end
 end
 
+-- Ab wie vielen Spielern ohne Buff (im Wirkungsbereich der Gruppenversion) Linksklick die
+-- Gruppenversion wirkt (Einstellung "Gruppenversion ab", 1-5; 1 = immer Gruppe)
+function Group.MinPlayers()
+    local n = tonumber(db and db.groupMinPlayers) or 2
+    if n < 1 then return 1 end
+    if n > 5 then return 5 end
+    return math.floor(n)
+end
+
+-- Spieler ohne Buff, die ein Gruppen-Cast auf target erfassen würde:
+--   klassenbezogene Gruppenversion (Großer Segen): Spieler der Klasse des Ziels
+--   Raid: Untergruppe des Ziels (unbekannte Untergruppe: alle zählen)
+--   Party: alle
+-- Gezählt wird nur, wer schon in der Fehlliste steht (Tote/Offline/außer Reichweite fehlen dort).
+function Group.CoveredMissing(e, list, target)
+    local n = 0
+    for _, m in ipairs(list or {}) do
+        local covered
+        if e.groupByVariant then
+            covered = m.class == target.class
+        elseif target.subgroup then
+            covered = m.subgroup == target.subgroup
+        else
+            covered = true
+        end
+        if covered then n = n + 1 end
+    end
+    return n
+end
+
 -- Klick-Aktion einer Gruppen-Zeile, Ziel = erster Spieler ohne Buff (Roster-Reihenfolge):
---   Linksklick      : Gruppenversion; Einzelversion, wenn nicht erlernt oder Reagenz fehlt
+--   Linksklick      : Gruppenversion, wenn mindestens Group.MinPlayers() erfasste Spieler den
+--                     Buff nicht haben; sonst (oder nicht erlernt / Reagenz fehlt) Einzelversion
 --   Strg+Linksklick : Einzelversion
-function Group.GroupActionFor(e)
-    local target = e.groupMissing and e.groupMissing[1]
+-- list: Fehlliste (Standard e.groupMissing); a.covered = Anzahl erfasster Spieler ohne Buff
+function Group.GroupActionFor(e, list)
+    list = list or e.groupMissing
+    local target = list and list[1]
     if not target or not db.clickCast then return nil end
     local single = (target.variant and BestCast(target.variant.castIds)) or CastSpellFor(e)
     if not single then return nil end
@@ -420,7 +464,9 @@ function Group.GroupActionFor(e)
         targetFullName = target.fullName, ctrlSpell = single, ctrlUnit = target.unit,
     }
     local gspell, item = Group.GroupSpellFor(e, target.variant)
-    if gspell and (not item or (ItemCount(item) or 1) > 0) then
+    a.covered = Group.CoveredMissing(e, list, target)
+    a.groupAvail = gspell ~= nil and (not item or (ItemCount(item) or 1) > 0)
+    if a.groupAvail and a.covered >= Group.MinPlayers() then
         a.spell, a.isGroup = gspell, true
     else
         a.spell = single
@@ -478,10 +524,14 @@ function Group.PrintDebug(log)
     for _, e in ipairs(entries) do
         if Group.SupportsGroup(e) then
             local st = Group.groupState[e.key]
-            out(("  entry %s: active=%s missing=%d unknown=%s lastVar=%s"):format(
+            -- Linksklick: erfasste Spieler ohne Buff, Schwelle N, Gruppen- oder Einzelversion
+            local a = st and Group.GroupActionFor(e, st.missing)
+            out(("  entry %s: active=%s missing=%d unknown=%s lastVar=%s covered=%s N=%d left=%s"):format(
                 e.key, tostring(Group.GroupActive(e)),
                 st and #st.missing or -1, tostring(st and st.unknown),
-                tostring(cdb and cdb.lastVariant and cdb.lastVariant[e.key])))
+                tostring(cdb and cdb.lastVariant and cdb.lastVariant[e.key]),
+                a and tostring(a.covered) or "-", Group.MinPlayers(),
+                a and (a.isGroup and "group" or "single") or "-"))
         end
     end
 end

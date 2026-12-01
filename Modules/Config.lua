@@ -193,6 +193,7 @@ function RefreshConfig()
             config.blessNote:SetText(Group.pallyPower and L.BLESS_PALLYPOWER or "")
         end
         Cfg.SyncDropdown(config.groupModeDD, expGroup)
+        Cfg.SyncDropdown(config.groupMinDD, expGroup)
     end
     local expExpiry = ExpOn("expExpiry")
     config.expExpiryCB:SetChecked(expExpiry)
@@ -1864,6 +1865,29 @@ function Cfg.BuildGroupTab(hasBlessings)
         end,
     })
     y = y - 34
+    -- Linksklick: Gruppenversion erst ab so vielen Spielern ohne Buff (sonst Einzelversion)
+    config.groupMinDD = Cfg.MakeDropdown(p, 44, y, {
+        label = L.GROUP_MIN_LABEL, width = 180, labelWidth = 116,
+        options = function()
+            local list = {}
+            for i = 1, 5 do
+                list[#list + 1] = { value = i, text = i == 1 and L.GROUP_MIN_ONE or L.GROUP_MIN_N:format(i) }
+            end
+            return list
+        end,
+        get = function() return Group.MinPlayers() end,
+        set = function(v)
+            db.groupMinPlayers = v
+            NoteDeferred()
+            Evaluate()
+        end,
+    })
+    y = y - 30
+    config.groupMinNote = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    config.groupMinNote:SetPoint("TOPLEFT", 64, y)
+    config.groupMinNote:SetJustifyH("LEFT")
+    config.groupMinNote:SetText(L.GROUP_MIN_NOTE)
+    y = y - 22
     -- Segen des Paladins in den Gruppenbuffs (nur Paladine; aus, solange Pally Power geladen ist)
     if hasBlessings then
         config.blessCB = Cfg.MakeBetaCheck(p, L.EXP_BLESSINGS, 36, y, function(self)

@@ -78,6 +78,7 @@ read_globals = {
     "GetNumAddOns",
     "GetNormalizedRealmName",
     "GetNumGroupMembers",
+    "GetRaidRosterInfo",
     "GetNumTrackingTypes",
     "GetPhysicalScreenSize",
     "GetRealmName",

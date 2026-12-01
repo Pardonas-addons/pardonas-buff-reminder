@@ -514,7 +514,14 @@ function Display.ShowRows(list, dragMode, expFrom)
             r.text:SetText(L.GROUP_MISSING:format(label, #(e.groupMissing or {})))
             r.names:SetText(Group.MissingNames(e))
             if a then
-                Display.SetRowHint(r, a.isGroup and L.HINT_GROUP or L.HINT_SINGLE)
+                -- Hinweis zeigt, was Linksklick gerade tut (Gruppe oder Einzelversion mit Ziel)
+                if a.isGroup then
+                    Display.SetRowHint(r, L.HINT_GROUP)
+                elseif a.groupAvail then
+                    Display.SetRowHint(r, L.HINT_GROUP_SINGLE:format(a.targetName or "?"))
+                else
+                    Display.SetRowHint(r, L.HINT_SINGLE)
+                end
             else
                 Display.SetRowHint(r, L.HINT_MUTE)
             end

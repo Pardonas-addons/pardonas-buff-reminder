@@ -585,6 +585,7 @@ local DEFAULTS = {
     instanceOnly = true,
     groupCheck   = true,       -- Gruppen-Buffs bei Party-/Raid-Mitgliedern prüfen
     groupMode    = "always",   -- "always" | "instance" (Dungeon & Raid) | "raid"
+    groupMinPlayers = 2,       -- Linksklick: Gruppenversion ab so vielen Spielern ohne Buff (1-5)
     cfgTab       = "display",  -- zuletzt gewählter Tab der Einstellungen (Cfg.TAB_ORDER)
     clickCast    = true,   -- Linksklick auf Erinnerung zaubert den Buff
     style        = "pardona",   -- Stil von Warnanzeige und Menü (STYLES)

@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Changed
+- Group buffs: left-click casts the single version when only one player is missing the buff (adjustable with "Group version from"), saving reagents and mana (beta)
 
 ## 1.7.0-beta1 – 2026-12-01
 ### Added
