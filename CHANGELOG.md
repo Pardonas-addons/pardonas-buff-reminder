@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+
+## 1.7.0-beta4 – 2026-12-03
 ### Added
 - Battlegrounds and arenas: tracking reminders and food, elixir and scroll reminders are off there by default (Display tab)
 
