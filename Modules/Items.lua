@@ -545,6 +545,142 @@ function Items.WeaponMacro(id, slot)
     return ("/use item:%d\n/use %d"):format(id, slot)
 end
 
+---------------------------------------------------------------------------
+-- Items per Name finden (Eigene Buffs, Eigene Items): Das Optionsfenster des Spiels schließt die
+-- Taschen, Shift-Klick und Ziehen gehen dort nicht. Gesucht wird in den Taschen (0..NUM_BAG_SLOTS,
+-- dazu die Reagenzientasche, falls vorhanden) und in allen angelegten Items (z. B. Schmuckstücke).
+-- Vergleich: lokalisierter Name, getrimmt, ohne Groß-/Kleinschreibung; erst exakt, dann eindeutiger
+-- Präfix. Noch nicht geladene Namen: Items.WaitNames (GET_ITEM_INFO_RECEIVED, Rückfall nach Zeit).
+---------------------------------------------------------------------------
+Items.nameWaits = {}    -- { { ids = { [Item-ID] = true }, cb = Funktion, done = bool }, ... }
+Items.NAME_WAIT = 3     -- Sek.: danach ohne die fehlenden Namen weiter
+
+-- Text getrimmt und klein (Vergleichsform)
+function Items.NormQuery(text)
+    if type(text) ~= "string" or IsSecret(text) then return "" end
+    return (text:match("^%s*(.-)%s*$") or ""):lower()
+end
+
+-- Item-ID aus einem Item-Link ("|Hitem:12345:...") bzw. einem Text mit "item:12345"; nil = keiner
+function Items.LinkID(text)
+    if type(text) ~= "string" or IsSecret(text) then return nil end
+    return tonumber(text:match("item:(%d+)"))
+end
+
+-- Name nur aus dem Cache (nil = noch nicht geladen; Laden wird angestoßen)
+function Items.CachedName(id)
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, n = pcall(C_Item.GetItemNameByID, id)
+        if ok and type(n) == "string" and not IsSecret(n) and n ~= "" then return n end
+    end
+    if type(GetItemInfo) == "function" then
+        local ok, n = pcall(GetItemInfo, id)
+        if ok and type(n) == "string" and not IsSecret(n) and n ~= "" then return n end
+    end
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+    return nil
+end
+
+-- Item-IDs in den Taschen und angelegt (ohne Doppelte, Reihenfolge: Taschen, dann Ausrüstung)
+function Items.OwnedItemIDs()
+    local ids, seen = {}, {}
+    local function add(id)
+        if type(id) == "number" and not IsSecret(id) and not seen[id] then
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+    end
+    if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo then
+        local bags = {}
+        for bag = 0, NUM_BAG_SLOTS or 4 do bags[#bags + 1] = bag end
+        local rb = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+        if type(rb) == "number" and rb > (NUM_BAG_SLOTS or 4) then bags[#bags + 1] = rb end
+        for _, bag in ipairs(bags) do
+            local okN, slots = pcall(C_Container.GetContainerNumSlots, bag)
+            if okN and type(slots) == "number" and not IsSecret(slots) then
+                for slot = 1, slots do
+                    local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+                    if ok and type(info) == "table" and not IsSecret(info) then add(info.itemID) end
+                end
+            end
+        end
+    end
+    if type(GetInventoryItemID) == "function" then
+        local first = type(INVSLOT_FIRST_EQUIPPED) == "number" and INVSLOT_FIRST_EQUIPPED or 1
+        local last = type(INVSLOT_LAST_EQUIPPED) == "number" and INVSLOT_LAST_EQUIPPED or 19
+        for slot = math.min(0, first), last do   -- 0 = Munition (Classic-Clients)
+            local ok, id = pcall(GetInventoryItemID, "player", slot)
+            if ok then add(id) end
+        end
+    end
+    return ids
+end
+
+-- Item per Name suchen. accept(id) (optional) gilt nur für Präfix-Treffer (z. B. "hat Benutzen-
+-- Effekt"); force = noch nicht geladene Namen übergehen. Rückgabe:
+--   "found", id | "ambiguous", { Name, ... } (höchstens drei) | "loading", { [id] = true } | "none"
+function Items.FindByName(text, accept, force)
+    local q = Items.NormQuery(text)
+    if q == "" then return "none" end
+    local prefix, waiting = {}, nil
+    for _, id in ipairs(Items.OwnedItemIDs()) do
+        local name = Items.CachedName(id)
+        if not name then
+            waiting = waiting or {}
+            waiting[id] = true
+        else
+            local n = Items.NormQuery(name)
+            if n == q then return "found", id end
+            if n:sub(1, #q) == q and (not accept or accept(id)) then
+                prefix[#prefix + 1] = { id = id, name = name, norm = n }
+            end
+        end
+    end
+    if waiting and not force then return "loading", waiting end
+    if #prefix == 0 then return "none" end
+    -- mehrere Items mit gleichem Namen zählen als eines
+    local names, seenName = {}, {}
+    for _, p in ipairs(prefix) do
+        if not seenName[p.norm] then
+            seenName[p.norm] = true
+            names[#names + 1] = p.name
+        end
+    end
+    if #names == 1 then return "found", prefix[1].id end
+    while #names > 3 do table.remove(names) end
+    return "ambiguous", names
+end
+
+-- Auf Item-Namen warten: cb(force) einmal, wenn alle geladen sind bzw. nach Items.NAME_WAIT Sek.
+-- (dann force = true)
+function Items.WaitNames(ids, cb)
+    local w = { ids = ids, cb = cb }
+    Items.nameWaits[#Items.nameWaits + 1] = w
+    local function fire(force)
+        if w.done then return end
+        w.done = true
+        for i = #Items.nameWaits, 1, -1 do
+            if Items.nameWaits[i] == w then table.remove(Items.nameWaits, i) end
+        end
+        cb(force)
+    end
+    w.fire = fire
+    if C_Timer and C_Timer.After then
+        C_Timer.After(Items.NAME_WAIT, function() fire(true) end)
+    end
+end
+
+-- GET_ITEM_INFO_RECEIVED / ITEM_DATA_LOAD_RESULT: wartende Namenssuchen fortsetzen
+function Items.OnNameInfo(id)
+    if #Items.nameWaits == 0 or type(id) ~= "number" then return end
+    for _, w in ipairs({ unpack(Items.nameWaits) }) do
+        if w.ids[id] then
+            w.ids[id] = nil
+            if next(w.ids) == nil then w.fire(false) end
+        end
+    end
+end
+
 -- Für andere Dateien (ns)
 ns.ItemName = ItemName
 ns.ItemIcon = ItemIcon

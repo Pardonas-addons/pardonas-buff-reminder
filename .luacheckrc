@@ -102,6 +102,8 @@ read_globals = {
     "issecretvalue",
     "IsSpellKnown",
     "NUM_BAG_SLOTS",
+    "INVSLOT_FIRST_EQUIPPED",
+    "INVSLOT_LAST_EQUIPPED",
     "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
     "PanelTemplates_DeselectTab",
     "PanelTemplates_SelectTab",

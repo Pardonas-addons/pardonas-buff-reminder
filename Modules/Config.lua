@@ -1743,12 +1743,10 @@ function Cfg.BuildSuppliesTab()
     box:SetSize(150, 20)
     box:SetAutoFocus(false)
     box:SetMaxLetters(60)
-    -- Enter: Item-ID oder Item-Link aus dem Feld übernehmen; Esc: Feld verlassen
+    -- Enter: Item-ID, Item-Link oder Item-Name (Taschen/Ausrüstung) übernehmen; Esc: Feld verlassen.
+    -- Nicht gefunden: Text bleibt stehen (Fehlerzeile darunter)
     box:SetScript("OnEnterPressed", function(self)
-        local text = self:GetText() or ""
-        local id = tonumber(text:match("item:(%d+)") or text:match("^%s*(%d+)%s*$"))
-        if id then Supply.AddItem(id) end
-        self:SetText("")
+        if Supply.AddText(self:GetText()) or (self:GetText() or ""):match("^%s*$") then self:SetText("") end
         self:ClearFocus()
     end)
     box:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
@@ -1761,6 +1759,17 @@ function Cfg.BuildSuppliesTab()
     config.supplyAddHint:SetWidth(Cfg.WIDTH - 60)
     config.supplyAddHint:SetJustifyH("LEFT")
     config.supplyAddHint:SetText(L.SUPPLY_ADD_HINT:format(Supply.MAX_ITEMS))
+    -- Tipp: Optionsfenster schließt die Taschen -> Item-Namen eintippen oder /br item add
+    config.supplyTip = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    config.supplyTip:SetWidth(Cfg.WIDTH - 60)
+    config.supplyTip:SetJustifyH("LEFT")
+    config.supplyTip:SetText(L.SUPPLY_TIP)
+    -- Fehlerzeile (Name nicht gefunden, mehrdeutig, Item-Daten laden)
+    Supply.errorLine = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    Supply.errorLine:SetWidth(Cfg.WIDTH - 60)
+    Supply.errorLine:SetJustifyH("LEFT")
+    Supply.errorLine:SetTextColor(1, 0.4, 0.3)
+    Supply.errorLine:SetText(Supply.errorText or "")
     config.supplyMax = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     config.supplyMax:SetTextColor(1, 0.4, 0.3)
     config.supplyMax:SetText(L.SUPPLY_MAX:format(Supply.MAX_ITEMS))
@@ -1817,6 +1826,12 @@ function Cfg.LayoutSupplies()
     y = y - 24
     config.supplyAddHint:ClearAllPoints()
     config.supplyAddHint:SetPoint("TOPLEFT", 22, y)
+    y = y - 28   -- Hinweis bis zu zwei Zeilen
+    config.supplyTip:ClearAllPoints()
+    config.supplyTip:SetPoint("TOPLEFT", 22, y)
+    y = y - 28   -- Tipp bis zu zwei Zeilen
+    Supply.errorLine:ClearAllPoints()
+    Supply.errorLine:SetPoint("TOPLEFT", 22, y)
     y = y - 16
     f:SetHeight(-y)
     Supply.dirty = false

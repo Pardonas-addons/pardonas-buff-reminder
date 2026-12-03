@@ -2,7 +2,7 @@
 -- hinzufügt – per Item (Benutzen-Effekt) oder per Zauber-ID bzw. Buff-Name. Daten pro Charakter,
 -- Erkennung über den gemeinsamen Aura-Scan, Warnzeile (Item benutzen / Zauber wirken, nicht in den
 -- Taschen; keine Zeile während der Abklingzeit), Optionen je Eintrag (Fehlt-/Ablauf-Warnung),
--- Abschnitt "Eigene Buffs" im Tab "Weitere Buffs", /br test und /br debug.
+-- Abschnitt "Eigene Buffs" im Tab "Weitere Buffs", /br buff (add/list/remove), /br test und /br debug.
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua, Supply.lua; zur Laufzeit:
 -- ns.Evaluate (Evaluate.lua), ns.RefreshConfig und Cfg.* (Config.lua), Display.* (Display.lua),
 -- Usable.* (Usable.lua)
@@ -18,6 +18,7 @@ local Demo = ns.Demo
 local Supply = ns.Supply
 local Usable = ns.Usable
 local Custom = ns.Custom
+local Items = ns.Items
 local entries = ns.entries
 local knownCache = ns.knownCache
 local missing = ns.missing
@@ -25,6 +26,7 @@ local missingSince = ns.missingSince
 local shownKeys = ns.shownKeys
 local muted = ns.muted
 local NoteDeferred = ns.NoteDeferred
+local Print = ns.Print
 local NormName = ns.NormName
 local IsSecret = ns.IsSecret
 local ExpOn = ns.ExpOn
@@ -418,8 +420,23 @@ end
 ---------------------------------------------------------------------------
 -- Hinzufügen und Entfernen
 ---------------------------------------------------------------------------
--- Fehlerzeile unter den Eingabefeldern (nil = leeren)
+-- Ausgabe: Custom.out = "chat" während /br buff (Meldungen in den Chat, immer – auch mit "Warnungen im
+-- Chat" aus), sonst nil (Fehlerzeile in den Einstellungen). Custom.WithOut setzt sie für einen Aufruf.
+function Custom.WithOut(mode, fn, ...)
+    local old = Custom.out
+    Custom.out = mode == "chat" and "chat" or nil
+    local ok, r = pcall(fn, ...)
+    Custom.out = old
+    if not ok then error(r, 0) end
+    return r
+end
+
+-- Fehlerzeile unter den Eingabefeldern (nil = leeren); bei /br buff stattdessen Chatzeile
 function Custom.SetError(text)
+    if Custom.out == "chat" then
+        if text then Print(text) end
+        return
+    end
     Custom.errorText = text
     local ui = Custom.ui
     if ui then ui.error:SetText(text or "") end
@@ -443,47 +460,99 @@ function Custom.AddRecord(rec)
     if Custom.Exists(rec) then Custom.SetError(L.CUSTOM_EXISTS); return false end
     cdb.customBuffs[#cdb.customBuffs + 1] = rec
     Custom.SetError(nil)
+    Custom.AfterChange()
+    if Custom.out == "chat" then Print(L.CMD_ADDED:format(Custom.RecName(rec), Custom.RecKind(rec))) end
+    return true
+end
+
+-- Nach Hinzufügen/Entfernen: Einträge, Prüfung und Einstellungen neu
+function Custom.AfterChange()
     Custom.Rebuild()
     NoteDeferred()
     ns.Evaluate()
     ns.RefreshConfig()
-    return true
 end
 
--- Item hinzufügen (Feld "Item hinzufügen": Shift-Klick, Ziehen, Item-ID/-Link + Enter)
+-- Name eines Datensatzes für Chatzeilen (Item: Item-Name, sonst Buff-Name)
+function Custom.RecName(rec)
+    return (rec.item and ItemName(rec.item)) or (rec.spell and SpellName(rec.spell)) or rec.name or "?"
+end
+
+-- Art eines Datensatzes für Chatzeilen: Item / Zauber (ID oder bekannter Name) / nur Buff
+function Custom.RecKind(rec)
+    if rec.item then return L.CMD_KIND_ITEM end
+    if rec.spell or Custom.SpellInfo(rec.name) then return L.CMD_KIND_SPELL end
+    return L.CMD_KIND_BUFF
+end
+
+-- Item mit Benutzen-Effekt? (Präfix-Suche nach Namen)
+function Custom.HasUse(id)
+    return Custom.ItemSpell(id) ~= nil
+end
+
+-- Item hinzufügen (Feld "Item hinzufügen": Shift-Klick, Ziehen, Item-ID/-Link + Enter; Name, /br buff
+-- add). Rückgabe: true = hinzugefügt
 function Custom.AddItem(id)
-    if type(id) ~= "number" or IsSecret(id) or id <= 0 or not cdb then return end
+    if type(id) ~= "number" or IsSecret(id) or id <= 0 or not cdb then return false end
     id = math.floor(id)
     -- Shift-Klick kann mehrere Hooks auslösen: dasselbe Item kurz hintereinander nur einmal
     local now = GetTime()
-    if Custom.lastAdd and Custom.lastAdd.id == id and now - Custom.lastAdd.t < 0.5 then return end
+    if Custom.lastAdd and Custom.lastAdd.id == id and now - Custom.lastAdd.t < 0.5 then return false end
     Custom.lastAdd = { id = id, t = now }
-    if not Supply.ValidItem(id) then Custom.SetError(L.SUPPLY_INVALID:format(tostring(id))); return end
+    if not Supply.ValidItem(id) then Custom.SetError(L.SUPPLY_INVALID:format(tostring(id))); return false end
     local name, sid = Custom.ItemSpell(id)
     if not name then
         if not Custom.ItemLoaded(id) then
-            -- Item-Daten fehlen noch: nach GET_ITEM_INFO_RECEIVED erneut (Custom.OnItemInfo)
-            Custom.pending[id] = true
+            -- Item-Daten fehlen noch: nach GET_ITEM_INFO_RECEIVED erneut (Custom.OnItemInfo; mit
+            -- derselben Ausgabe: Einstellungen oder Chat)
+            Custom.pending[id] = Custom.out or "ui"
             ItemName(id)
             Custom.SetError(L.CUSTOM_LOADING)
-            return
+            return false
         end
         Custom.SetError(L.CUSTOM_NO_USE:format(ItemName(id)))
-        return
+        return false
     end
-    Custom.AddRecord({ item = id, spell = sid, name = name })
+    return Custom.AddRecord({ item = id, spell = sid, name = name })
 end
 
--- Feld "Buff (Zauber-ID oder Name)": Zahl = Spell-ID (muss der Client kennen), sonst Buff-Name in
--- der Sprache des Clients. Rückgabe: true = hinzugefügt (Feld leeren)
-function Custom.AddSpell(text)
-    text = type(text) == "string" and text:match("^%s*(.-)%s*$") or ""
+-- Feld "Item, Zauber-ID oder Name" und /br buff add:
+--   Item-Link          -> Item (wie Ziehen)
+--   Zahl               -> Spell-ID (muss der Client kennen)
+--   Text               -> erst Item in Taschen/Ausrüstung gleichen Namens (exakt, sonst eindeutiger
+--                         Präfix unter den Items mit Benutzen-Effekt; Items.FindByName), sonst
+--                         Buff-Name in der Sprache des Clients
+-- force = noch nicht geladene Item-Namen übergehen (nach Items.WaitNames). Rückgabe: true = hinzugefügt
+function Custom.AddText(text, force)
+    text = type(text) == "string" and not IsSecret(text) and text:match("^%s*(.-)%s*$") or ""
     if text == "" then return false end
+    local link = Items.LinkID(text)
+    if link then
+        Custom.lastAdd = nil
+        return Custom.AddItem(link)
+    end
     local n = text:match("^%d+$") and tonumber(text)
     if n then
         local name = Custom.SpellInfo(n)
         if not name then Custom.SetError(L.CUSTOM_UNKNOWN_ID:format(text)); return false end
         return Custom.AddRecord({ spell = n, name = name })
+    end
+    local res, v = Items.FindByName(text, Custom.HasUse, force)
+    if res == "found" then
+        Custom.lastAdd = nil
+        return Custom.AddItem(v)
+    elseif res == "ambiguous" then
+        Custom.SetError(L.NAME_AMBIGUOUS:format(table.concat(v, ", ")))
+        return false
+    elseif res == "loading" then
+        -- Namen einiger Items noch nicht geladen: danach erneut (gleiche Ausgabe)
+        local mode = Custom.out
+        Custom.SetError(L.CUSTOM_LOADING)
+        Items.WaitNames(v, function(f)
+            local added = Custom.WithOut(mode, Custom.AddText, text, f)
+            if added and mode ~= "chat" and Custom.ui then Custom.ui.spellBox:SetText("") end
+        end)
+        return false
     end
     return Custom.AddRecord({ name = text })
 end
@@ -493,10 +562,39 @@ function Custom.Remove(e)
     for i = #cdb.customBuffs, 1, -1 do
         if cdb.customBuffs[i] == e.custom then table.remove(cdb.customBuffs, i) end
     end
-    Custom.Rebuild()
-    NoteDeferred()
-    ns.Evaluate()
-    ns.RefreshConfig()
+    Custom.AfterChange()
+end
+
+-- /br buff add <Item-Link | Spell-ID | Name> | list | remove <Nummer>: bearbeitet nur die Liste
+-- (geht auch bei ausgeschaltetem Schalter, dann mit Hinweis). Meldungen immer im Chat (Print).
+function Custom.Command(msg)
+    local sub, rest = (msg or ""):match("^%s*%S+%s*(%S*)%s*(.-)%s*$")
+    sub = (sub or ""):lower()
+    if not (Custom.ready and cdb) then return end
+    if sub == "add" and rest ~= "" then
+        Custom.WithOut("chat", Custom.AddText, rest)
+    elseif sub == "list" then
+        Print(L.EXP_CUSTOM .. ":")
+        if #cdb.customBuffs == 0 then Print("  " .. L.CUSTOM_EMPTY) end
+        for i, rec in ipairs(cdb.customBuffs) do
+            Print(("  %d. %s (%s)%s"):format(i, Custom.RecName(rec), Custom.RecKind(rec),
+                rec.off and (" – " .. L.CMD_OFF) or ""))
+        end
+    elseif sub == "remove" then
+        local i = tonumber(rest)
+        local rec = i and cdb.customBuffs[i]
+        if not rec then
+            Print(L.CMD_BAD_NUMBER:format(rest, "/br buff list"))
+        else
+            local name = Custom.RecName(rec)
+            table.remove(cdb.customBuffs, i)
+            Custom.AfterChange()
+            Print(L.CMD_REMOVED:format(name))
+        end
+    else
+        Print(L.HELP_BUFF)
+    end
+    if not ExpOn("expCustomBuffs") then Print(L.CMD_CUSTOM_OFF) end
 end
 
 -- Häkchen in der Liste
@@ -517,10 +615,11 @@ end
 -- GET_ITEM_INFO_RECEIVED: wartendes Item erneut hinzufügen; Name/Icon eigener Items nachgeladen.
 -- Rückgabe: true = Item gehört zu den eigenen Buffs
 function Custom.OnItemInfo(id)
-    if Custom.pending[id] then
+    local mode = Custom.pending[id]
+    if mode then
         Custom.pending[id] = nil
         Custom.lastAdd = nil
-        Custom.AddItem(id)
+        Custom.WithOut(mode, Custom.AddItem, id)
         return true
     end
     for _, e in ipairs(Custom.list) do
@@ -568,7 +667,7 @@ end
 ---------------------------------------------------------------------------
 -- Einstellungen: Abschnitt "Eigene Buffs (beta)" im Tab "Weitere Buffs" (aufgebaut wie "Eigene
 -- Items" im Tab "Vorräte"): Schalter mit Hinweis, Liste (Häkchen, Icon, Name, Herkunft, Entfernen),
--- Feld "Item hinzufügen", Feld "Buff (Zauber-ID oder Name)" mit Knopf, Hinweis, Fehlerzeile.
+-- Feld "Item hinzufügen", Feld "Item, Zauber-ID oder Name" mit Knopf, Hinweis, Tipp, Fehlerzeile.
 -- Die Liste ist eingeklappt, solange der Schalter aus ist (Demo-Modus: immer sichtbar).
 ---------------------------------------------------------------------------
 Custom.ROW_H = 32
@@ -629,7 +728,7 @@ function Custom.BuildSettings()
     ui.itemBox:SetScript("OnMouseUp", Custom.OnDrop)
     ui.spellLabel = Custom.MakeLabel(f, L.CUSTOM_ADD_SPELL)
     local function addSpell()
-        if Custom.AddSpell(ui.spellBox:GetText()) then ui.spellBox:SetText("") end
+        if Custom.AddText(ui.spellBox:GetText()) then ui.spellBox:SetText("") end
         ui.spellBox:ClearFocus()
     end
     ui.spellBox = Custom.MakeBox(f, addSpell)
@@ -637,7 +736,10 @@ function Custom.BuildSettings()
     ui.addBtn:SetScript("OnClick", addSpell)
     ui.hint = Custom.MakeLabel(f, L.CUSTOM_ADD_HINT:format(Custom.MAX), "GameFontDisableSmall")
     ui.hint:SetWidth(Cfg.WIDTH - 60)
-    ui.error = Custom.MakeLabel(f, Custom.errorText)
+    -- Tipp: Optionsfenster schließt die Taschen -> Item-Namen eintippen oder /br buff add
+    ui.tip = Custom.MakeLabel(f, L.CUSTOM_TIP, "GameFontDisableSmall")
+    ui.tip:SetWidth(Cfg.WIDTH - 60)
+    ui.error =Custom.MakeLabel(f, Custom.errorText)
     ui.error:SetWidth(Cfg.WIDTH - 60)
     ui.error:SetTextColor(1, 0.4, 0.3)
     Custom.HookLinks()   -- Shift-Klick auf Items (nur wirksam, solange das Item-Feld den Fokus hat)
@@ -765,6 +867,9 @@ function Custom.Layout()
     ui.hint:ClearAllPoints()
     ui.hint:SetPoint("TOPLEFT", 22, y)
     y = y - 42   -- Hinweis bis zu drei Zeilen
+    ui.tip:ClearAllPoints()
+    ui.tip:SetPoint("TOPLEFT", 22, y)
+    y = y - 28   -- Tipp bis zu zwei Zeilen
     ui.error:ClearAllPoints()
     ui.error:SetPoint("TOPLEFT", 22, y)
     y = y - 16

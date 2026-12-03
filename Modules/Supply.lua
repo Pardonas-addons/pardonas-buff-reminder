@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Vorräte (Vorratswarnung): Munition, Seelensplitter, Tierfutter, eigene Items;
--- Zurückstellen bis zur nächsten Stadt und kritische Grenze.
+-- Zurückstellen bis zur nächsten Stadt und kritische Grenze; /br item (add/list/remove).
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)
 
 local ADDON_NAME, ns = ...
@@ -11,6 +11,7 @@ local Display = ns.Display
 local Pet = ns.Pet
 local Supply = ns.Supply
 local Restock = ns.Restock
+local Items = ns.Items
 local entries = ns.entries
 local knownCache = ns.knownCache
 local missing = ns.missing
@@ -107,23 +108,94 @@ function Supply.ValidItem(id)
     return ok and v ~= nil
 end
 
--- Eigenes Item hinzufügen (Feld "Item hinzufügen": Shift-Klick, Ziehen, Item-ID + Enter)
+-- Eigenes Item hinzufügen (Feld "Item hinzufügen": Shift-Klick, Ziehen, Item-ID/Name + Enter; /br item
+-- add). Meldungen im Chat. Rückgabe: true = hinzugefügt
 function Supply.AddItem(id)
-    if type(id) ~= "number" or IsSecret(id) or id <= 0 or not cdb then return end
+    if type(id) ~= "number" or IsSecret(id) or id <= 0 or not cdb then return false end
     id = math.floor(id)
     -- Shift-Klick kann mehrere Hooks auslösen: dasselbe Item kurz hintereinander nur einmal
     local now = GetTime()
-    if Supply.lastAdd and Supply.lastAdd.id == id and now - Supply.lastAdd.t < 0.5 then return end
+    if Supply.lastAdd and Supply.lastAdd.id == id and now - Supply.lastAdd.t < 0.5 then return false end
     Supply.lastAdd = { id = id, t = now }
-    if cdb.supplies[id] then Print(L.SUPPLY_EXISTS:format(ItemName(id))); return end
-    if CountKeys(cdb.supplies) >= Supply.MAX_ITEMS then Print(L.SUPPLY_MAX:format(Supply.MAX_ITEMS)); return end
-    if not Supply.ValidItem(id) then Print(L.SUPPLY_INVALID:format(tostring(id))); return end
+    if cdb.supplies[id] then Print(L.SUPPLY_EXISTS:format(ItemName(id))); return false end
+    if CountKeys(cdb.supplies) >= Supply.MAX_ITEMS then Print(L.SUPPLY_MAX:format(Supply.MAX_ITEMS)); return false end
+    if not Supply.ValidItem(id) then Print(L.SUPPLY_INVALID:format(tostring(id))); return false end
     cdb.supplies[id] = Supply.ITEM_DEFAULT
     Supply.Ensure(id)
+    Supply.SetError(nil)
     Print(L.SUPPLY_ADDED:format(ItemName(id)))
     NoteDeferred()
     ns.Evaluate()
     ns.RefreshConfig()
+    return true
+end
+
+-- Fehlerzeile unter dem Feld (Supply.errorLine aus Config.lua; nil = leeren); chat = true: Chatzeile
+function Supply.SetError(text, chat)
+    if chat then
+        if text then Print(text) end
+        return
+    end
+    Supply.errorText = text
+    if Supply.errorLine then Supply.errorLine:SetText(text or "") end
+end
+
+-- Feld "Item hinzufügen" (Enter) und /br item add: Item-Link oder Zahl = Item-ID, sonst Item-Name aus
+-- Taschen/Ausrüstung (Items.FindByName, kein Benutzen-Effekt nötig). chat = Meldungen in den Chat;
+-- force = noch nicht geladene Namen übergehen. Rückgabe: true = hinzugefügt
+function Supply.AddText(text, chat, force)
+    text = type(text) == "string" and not IsSecret(text) and text:match("^%s*(.-)%s*$") or ""
+    if text == "" then return false end
+    local id = Items.LinkID(text) or (text:match("^%d+$") and tonumber(text))
+    if id then
+        Supply.lastAdd = nil
+        return Supply.AddItem(id)
+    end
+    local res, v = Items.FindByName(text, nil, force)
+    if res == "found" then
+        Supply.lastAdd = nil
+        return Supply.AddItem(v)
+    elseif res == "ambiguous" then
+        Supply.SetError(L.NAME_AMBIGUOUS:format(table.concat(v, ", ")), chat)
+    elseif res == "loading" then
+        Supply.SetError(L.CUSTOM_LOADING, chat)
+        Items.WaitNames(v, function(f)
+            if Supply.AddText(text, chat, f) and not chat and Supply.addBox then Supply.addBox:SetText("") end
+        end)
+    else
+        Supply.SetError(L.NAME_NOT_FOUND, chat)
+    end
+    return false
+end
+
+-- /br item add <Item-Link | Item-ID | Name> | list | remove <Nummer> (Nummer wie in der Liste,
+-- sortiert nach Name). Meldungen immer im Chat (Print).
+function Supply.Command(msg)
+    local sub, rest = (msg or ""):match("^%s*%S+%s*(%S*)%s*(.-)%s*$")
+    sub = (sub or ""):lower()
+    if not (Supply.ready and cdb) then return end
+    if sub == "add" and rest ~= "" then
+        Supply.AddText(rest, true)
+    elseif sub == "list" then
+        local list = Supply.List()
+        Print(L.SUPPLY_OWN .. ":")
+        if #list == 0 then Print("  " .. L.SUPPLY_EMPTY) end
+        for i, e in ipairs(list) do
+            Print(("  %d. %s (%s)"):format(i, ItemName(e.item), L.CMD_MIN:format(Supply.Threshold(e))))
+        end
+    elseif sub == "remove" then
+        local i = tonumber(rest)
+        local e = i and Supply.List()[i]
+        if not e then
+            Print(L.CMD_BAD_NUMBER:format(rest, "/br item list"))
+        else
+            local name = ItemName(e.item)
+            Supply.RemoveItem(e.item)
+            Print(L.CMD_REMOVED:format(name))
+        end
+    else
+        Print(L.HELP_ITEM)
+    end
 end
 
 -- Eigenes Item entfernen (Knopf in der Liste)

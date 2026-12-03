@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Added
+- Your buffs and Your items: add items by typing their name, or with the new chat commands /br buff add and /br item add (the game's options window closes the bags) (beta for Your buffs)
 
 ## 1.7.0-beta2 – 2026-12-01
 ### Changed

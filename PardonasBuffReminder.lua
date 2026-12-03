@@ -275,7 +275,9 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
 
     if event == "ITEM_DATA_LOAD_RESULT" then
         -- arg1 = Item-ID: Daten eines noch unbekannten Essens geladen -> Auswahl neu bewerten
-        if IsSecret(arg1) or Items.foodPending[arg1] ~= true then return end
+        if IsSecret(arg1) then return end
+        Items.OnNameInfo(arg1)   -- Item per Name suchen: wartende Suche fortsetzen
+        if Items.foodPending[arg1] ~= true then return end
         Items.foodPending[arg1] = false
         Menu.RefreshItemPanel()
         Evaluate()
@@ -286,6 +288,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- arg1 = Item-ID; nur eigene Reagenzien interessieren (lokalisierter Name nachgeladen)
         -- bzw. Essen/Fläschchen in den Taschen (Name, Stufe, Tooltip jetzt verfügbar)
         if IsSecret(arg1) then return end
+        Items.OnNameInfo(arg1)   -- Item per Name suchen: wartende Suche fortsetzen
         if Demo.active then Demo.OnItemInfo(arg1) end   -- Demo: Vorladen fertig? Motive ergänzen
         Pet.OnItemInfo(arg1)   -- Tierfutter: angeforderte Item-Daten da
         ns.Custom.OnItemInfo(arg1)   -- eigene Buffs: wartendes Item hinzufügen, Name/Icon nachgeladen
@@ -542,6 +545,10 @@ SlashCmdList.BUFFREMINDER = function(msg)
                 Print(("  %s – %s"):format(name, tostring(id)))
             end
         end
+    elseif cmd == "buff" then
+        ns.Custom.Command(msg)   -- /br buff add|list|remove (Eigene Buffs)
+    elseif cmd == "item" then
+        Supply.Command(msg)      -- /br item add|list|remove (Eigene Items)
     elseif cmd == "demo" and db.demo == true then
         Demo.Command((msg or ""):lower():match("^%s*%S+%s+(%S+)%s*(%S*)"))
     elseif cmd == "reset" then
@@ -564,7 +571,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         wipe(cdb.scrolls)                         -- Rollen-Arten wieder nach Klassenvorgabe
         ApplyLayout(); Display.ApplyStyle(); Print(L.RESET); Evaluate()
     else
-        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_MUTE", "HELP_UNMUTE", "HELP_AURAS", "HELP_RESET" }) do
+        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_MUTE", "HELP_UNMUTE", "HELP_AURAS", "HELP_BUFF", "HELP_ITEM", "HELP_RESET" }) do
             Print(L[k])
         end
     end
