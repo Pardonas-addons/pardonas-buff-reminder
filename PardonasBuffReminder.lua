@@ -520,6 +520,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(Style.DebugLine())
         dprint(Ranks.DebugLine())
         dprint(Mute.DebugLine())
+        dprint(Mute.BgDebugLine())
         dprint(Usable.DebugLine())
         for _, line in ipairs(ns.Custom.DebugLines()) do dprint(line) end
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),

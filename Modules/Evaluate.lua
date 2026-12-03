@@ -105,6 +105,7 @@ function Evaluate()
             end
         end
         local instOk = (not db.instanceOnly) or InGroupInstance()
+        local inBG = Mute.InBattleground()   -- Schlachtfeld/Arena: Verfolgung/Verbrauchsgüter ggf. aus
         local now = GetTime()
         -- Gruppen-Buffs: nur außerhalb des Kampfes auswerten (gedrosselt)
         if not combat and GroupFeatureOn() then Group.GroupScanIfDue(now) end
@@ -114,7 +115,9 @@ function Evaluate()
         ns.Custom.BeginEval()
 
         for _, e in ipairs(entries) do
+            -- Schlachtfeld/Arena (Mute.BgHides): nicht relevant -> keine Zeile; danach als neue Erinnerung
             local relevant = knownCache[e.key] and IsEnabled(e) and (not e.general or e.everywhere or instOk)
+                and not Mute.BgHides(e, inBG)
             -- Gruppen-Check aktiv: Gruppen-Zeile ersetzt die Selbst-Zeile (gleicher Key)
             e.groupActive = relevant and Group.GroupActive(e) or false
             if relevant then

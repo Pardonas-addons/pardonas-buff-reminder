@@ -597,6 +597,8 @@ local DEFAULTS = {
     restockAbove = false,       -- Auffüllen beim Händler: auch über Min. anbieten (alles unter "Auffüllen auf")
     quietRestedSupplies = true, -- Ruhe in Rastgebieten: Vorrats-Zeilen trotzdem zeigen
     chatWarnings = true,        -- Warnungen im Chat anzeigen (nil zählt ebenfalls als an)
+    bgTracking = false,         -- Schlachtfeld/Arena: Verfolgungs-Zeilen zeigen (nil zählt als aus)
+    bgConsumables = false,      -- Schlachtfeld/Arena: Essen/Elixiere/Rollen zeigen (nil zählt als aus)
 }
 
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"

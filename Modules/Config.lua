@@ -1144,7 +1144,41 @@ function Cfg.BuildQuietSection(p, y)
     note:SetJustifyH("LEFT")
     note:SetText(L.USABLE_NOTE)
     y = y - 32
+    y = Cfg.BuildBgSection(p, y)
     return (Cfg.AddFooter(p, y))
+end
+
+-- Tab "Anzeige": Abschnitt "Schlachtfelder & Arenen" (normale Optionen, Standard aus; Mute.BgHides).
+-- Rückgabe: neues y
+function Cfg.BuildBgSection(p, y)
+    Cfg.MakeHeader(p, L.BG_HEADER, y)
+    y = y - 18
+    local function noteAt(text, x, ny)
+        local fs = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        fs:SetPoint("TOPLEFT", x, ny)
+        fs:SetWidth(Cfg.WIDTH - x - 16)
+        fs:SetJustifyH("LEFT")
+        fs:SetText(text)
+    end
+    noteAt(L.BG_NOTE, 16, y)
+    y = y - 18
+    config.bgTrackingCB = Cfg.MakeCheck(p, L.BG_TRACKING, 16, y, function(self)
+        db.bgTracking = self:GetChecked() and true or false
+        NoteDeferred()
+        Evaluate()
+    end)
+    y = y - 24
+    noteAt(L.BG_TRACKING_NOTE, 44, y)
+    y = y - 28
+    config.bgConsumablesCB = Cfg.MakeCheck(p, L.BG_CONSUMABLES, 16, y, function(self)
+        db.bgConsumables = self:GetChecked() and true or false
+        NoteDeferred()
+        Evaluate()
+    end)
+    y = y - 24
+    noteAt(L.BG_CONSUMABLES_NOTE, 44, y)
+    y = y - 32
+    return y
 end
 
 -- Häkchen von Cfg.BuildQuietSection aktualisieren (aus RefreshConfig)
@@ -1156,6 +1190,8 @@ function Cfg.RefreshQuiet()
     config.quietSuppliesCB:SetChecked(db.quietRestedSupplies ~= false)
     Cfg.SetCheckEnabled(config.quietSuppliesCB, quiet)
     config.expUsableCB:SetChecked(ExpOn("expUsable"))
+    config.bgTrackingCB:SetChecked(db.bgTracking == true)
+    config.bgConsumablesCB:SetChecked(db.bgConsumables == true)
 end
 
 -- Tab "Klassenbuffs": Liste (mit Talent-Hinweisen) + Variantenmenü. Alles unter der Liste
@@ -1879,7 +1915,13 @@ function Cfg.BuildGroupTab(hasBlessings)
             Evaluate()
         end,
     })
-    y = y - 34
+    y = y - 30
+    -- Hinweis: Schlachtfelder und Arenen zählen nur mit "Immer"
+    config.groupModeNote = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    config.groupModeNote:SetPoint("TOPLEFT", 64, y)
+    config.groupModeNote:SetJustifyH("LEFT")
+    config.groupModeNote:SetText(L.GROUP_MODE_NOTE)
+    y = y - 22
     -- Linksklick: Gruppenversion erst ab so vielen Spielern ohne Buff (sonst Einzelversion)
     config.groupMinDD = Cfg.MakeDropdown(p, 44, y, {
         label = L.GROUP_MIN_LABEL, width = 180, labelWidth = 116,

@@ -1,6 +1,6 @@
 -- Pardona's Buff Reminder – Alles stummschalten (Schalter expMuteAll, beta) und Ruhe in Rastgebieten
 -- (Schalter expQuietRested, beta): Zustand, Ablauf, Chatzeilen und die Prüfung, ob eine Zeile gerade
--- unterdrückt wird (aus Evaluate).
+-- unterdrückt wird (aus Evaluate); Schlachtfelder & Arenen (Verfolgung und Verbrauchsgüter ausblenden).
 -- Abhängigkeiten (beim Laden): Core.lua, Supply.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)
 
 local ADDON_NAME, ns = ...
@@ -195,6 +195,44 @@ function Mute.Command(arg)
     else
         Print(L.HELP_MUTE)
     end
+end
+
+---------------------------------------------------------------------------
+-- Schlachtfelder & Arenen (Tab "Anzeige", normale Optionen, Standard aus = ausblenden):
+--   db.bgTracking    : Verfolgungs-Zeilen (Kräuter, Erze, Fische, Schätze – dort gibt es nichts zu sammeln)
+--   db.bgConsumables : Essen (Well Fed), Kampf-/Wächterelixiere und Rollen – gehen bei jedem Tod verloren.
+--                      Fläschchen und Waffen-Buffs (überstehen den Tod) bleiben; ebenso Klassen-,
+--                      Gruppen-, eigene Buffs, Tier, Vorräte und Ränge.
+-- Ausgeblendete Einträge gelten in Evaluate als "nicht relevant" (keine Fehlt-/Ablauf-Zeile, keine
+-- Chatzeile, kein Ton, die Taste übergeht sie). Nach dem Verlassen erscheinen noch fehlende Buffs als
+-- neue Erinnerungen (Chatzeile, Ton). Der Ess-Countdown bleibt: isst der Spieler doch, zeigt er sich.
+-- Ausgelöst über ZONE_CHANGED_NEW_AREA und PLAYER_ENTERING_WORLD (werten ohnehin neu aus).
+---------------------------------------------------------------------------
+Mute.BG_ITEM_KINDS = { food = true, elixir = true, scroll = true }   -- itemKind der Verbrauchsgüter
+
+-- Im Schlachtfeld oder in der Arena? (IsInInstance "pvp"/"arena"; Secret-Werte = nein)
+function Mute.InBattleground()
+    if type(IsInInstance) ~= "function" then return false end
+    local ok, inInst, t = pcall(IsInInstance)
+    if not ok or IsSecret(inInst) or IsSecret(t) then return false end
+    return inInst == true and (t == "pvp" or t == "arena")
+end
+
+-- Eintrag e im Schlachtfeld/in der Arena ausblenden? inBG = Mute.InBattleground() (einmal je Evaluate)
+function Mute.BgHides(e, inBG)
+    if not inBG or not db then return false end
+    if e.kind == "tracking" then return db.bgTracking ~= true end
+    if Mute.BG_ITEM_KINDS[e.itemKind or ""] then
+        if e.eatStart ~= nil then return false end   -- Ess-Countdown bleibt sichtbar
+        return db.bgConsumables ~= true
+    end
+    return false
+end
+
+-- Debug-Zeile für /br debug (Schlachtfelder & Arenen)
+function Mute.BgDebugLine()
+    return ("bg: inBG=%s tracking=%s consumables=%s"):format(tostring(Mute.InBattleground()),
+        db and db.bgTracking == true and "on" or "off", db and db.bgConsumables == true and "on" or "off")
 end
 
 -- Debug-Zeile für /br debug
