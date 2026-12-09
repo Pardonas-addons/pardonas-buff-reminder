@@ -5,25 +5,20 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+
+## 1.7.1-beta1 – 2026-12-09
 ### Fixed
 - Paladins: Seal of Fury (and other new seals) count as an active seal and can be chosen in the right-click menu
 
-## 1.7.0-beta4 – 2026-12-03
+## 1.7.0 – 2026-12-09
 ### Added
+- Your buffs: keep up any buff the addon does not know – add it by item (e.g. a censer or drum), by spell ID or by name, and use the item or cast the spell from the reminder. The reminder waits until the item or spell is ready again, and each buff can have its missing and expiry warnings switched on or off. Items can also be added by typing their name or with the chat command /br buff add (beta)
+- Your items (supplies): add items by typing their name, or with the new chat command /br item add – handy because the game's options window closes the bags
+- Option to turn off the warnings in the chat window
 - Battlegrounds and arenas: tracking reminders and food, elixir and scroll reminders are off there by default (Display tab)
-
-## 1.7.0-beta3 – 2026-12-03
-### Added
-- Your buffs and Your items: add items by typing their name, or with the new chat commands /br buff add and /br item add (the game's options window closes the bags) (beta for Your buffs)
-
-## 1.7.0-beta2 – 2026-12-01
 ### Changed
 - Group buffs: left-click casts the single version when only one player is missing the buff (adjustable with "Group version from"), saving reagents and mana (beta)
-
-## 1.7.0-beta1 – 2026-12-01
-### Added
-- Your own buffs: add any buff by item (e.g. a censer or drum) or by spell ID or name and use the item or cast the spell from the reminder; the reminder waits until the item or spell is ready again, and each buff can have its missing and expiry warnings switched on or off (beta)
-- Option to turn off the warnings in the chat window
+- French, Spanish, Russian, Portuguese and Italian translations for all new options
 
 ## 1.6.2 – 2026-12-01
 ### Changed
