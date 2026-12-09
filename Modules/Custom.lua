@@ -519,9 +519,9 @@ end
 -- Feld "Item, Zauber-ID oder Name" und /br buff add:
 --   Item-Link          -> Item (wie Ziehen)
 --   Zahl               -> Spell-ID (muss der Client kennen)
---   Text               -> erst Item in Taschen/Ausrüstung gleichen Namens (exakt, sonst eindeutiger
---                         Präfix unter den Items mit Benutzen-Effekt; Items.FindByName), sonst
---                         Buff-Name in der Sprache des Clients
+--   Text               -> erst Item mit Benutzen-Effekt in Taschen/Ausrüstung gleichen Namens
+--                         (exakt, sonst eindeutiger Präfix; Items.FindByName), sonst Buff-Name in
+--                         der Sprache des Clients (Items ohne Benutzen-Effekt zählen nicht als Treffer)
 -- force = noch nicht geladene Item-Namen übergehen (nach Items.WaitNames). Rückgabe: true = hinzugefügt
 function Custom.AddText(text, force)
     text = type(text) == "string" and not IsSecret(text) and text:match("^%s*(.-)%s*$") or ""

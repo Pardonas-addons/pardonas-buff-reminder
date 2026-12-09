@@ -616,8 +616,9 @@ function Items.OwnedItemIDs()
     return ids
 end
 
--- Item per Name suchen. accept(id) (optional) gilt nur für Präfix-Treffer (z. B. "hat Benutzen-
--- Effekt"); force = noch nicht geladene Namen übergehen. Rückgabe:
+-- Item per Name suchen. accept(id) (optional) gilt für exakte und Präfix-Treffer (z. B. "hat
+-- Benutzen-Effekt"; abgelehnte Items zählen wie kein Treffer); force = noch nicht geladene
+-- Namen übergehen. Rückgabe:
 --   "found", id | "ambiguous", { Name, ... } (höchstens drei) | "loading", { [id] = true } | "none"
 function Items.FindByName(text, accept, force)
     local q = Items.NormQuery(text)
@@ -630,8 +631,10 @@ function Items.FindByName(text, accept, force)
             waiting[id] = true
         else
             local n = Items.NormQuery(name)
-            if n == q then return "found", id end
-            if n:sub(1, #q) == q and (not accept or accept(id)) then
+            local hit = n:sub(1, #q) == q   -- exakt oder Präfix
+            if hit and accept and not accept(id) then hit = false end
+            if hit and n == q then return "found", id end
+            if hit then
                 prefix[#prefix + 1] = { id = id, name = name, norm = n }
             end
         end
