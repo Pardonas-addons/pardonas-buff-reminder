@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Fixed
+- Paladins: Seal of Fury (and other new seals) count as an active seal and can be chosen in the right-click menu
 
 ## 1.7.0-beta4 – 2026-12-03
 ### Added

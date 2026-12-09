@@ -108,7 +108,10 @@ local CLASS_BUFFS = {
           -- Siegel des Kreuzfahrers (21082 …): Classic-IDs, im Spiel per /br auras zu bestätigen
           ids = { 21084, 20154, 20375, 20165, 20166, 20164, 31801, 53736, 53720, 31892,
                   21082, 20162, 20305, 20306, 20307, 20308, 27158 },
-          nameIds = { 21084, 20154, 20375, 20165, 20166, 20164, 31801, 53736, 53720, 31892, 21082 } },
+          nameIds = { 21084, 20154, 20375, 20165, 20166, 20164, 31801, 53736, 53720, 31892, 21082 },
+          -- Siegel-Wort ("Seal", "Siegel" ...) = erstes Wort dieser Zaubernamen (Variant.Word):
+          -- jede Aura/jeder Zauber mit diesem Wort zählt (neue Forever-Siegel wie Seal of Fury)
+          wordIds = { 21084, 20375, 20164, 20165, 20166 } },
         { key = "blessing", level = 4, label = "BLESSING",
           ids = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 27140, 48931, 48932,
                   25782, 25916, 27141, 48933, 48934,

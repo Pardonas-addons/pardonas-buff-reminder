@@ -365,6 +365,7 @@ local function RefreshKnown()
         else
             knownCache[e.key] = ComputeKnown(e)
         end
+        if e.baseVariants then Variant.RefreshExtras(e) end   -- Siegel: neue Zauber aus dem Zauberbuch
     end
 end
 
@@ -459,6 +460,13 @@ local function PrepareCast(e, class)
     if not c then return end
     e.castIds, e.variants = c.castIds, c.variants
     if c.variants then e.variantClass = class end   -- Beschriftung per Variant.GroupLabel
+    -- Siegel: eigene Liste (CAST_DATA bleibt unverändert), ergänzt um Zusatz-Varianten
+    -- aus dem Zauberbuch (Variant.RefreshExtras, bei RefreshKnown)
+    if c.variants and e.wordIds then
+        e.baseVariants = c.variants
+        e.variants = {}
+        for i, v in ipairs(c.variants) do e.variants[i] = v end
+    end
     e.variantMenu = c.menu == true   -- Variantenmenü per Rechtsklick (nicht für die Segen)
     for _, v in ipairs(e.variants or {}) do
         if not v.matchSet then            -- Imbue-Varianten sind zwischen MH/OH geteilt
@@ -478,6 +486,14 @@ local function VariantByKey(e, key)
     if not key then return nil end
     for _, v in ipairs(e.variants) do
         if v.key == key then return v end
+    end
+    -- Zusatz-Siegel: ID im Key evtl. ein anderer Rang -> über den Zaubernamen suchen;
+    -- nicht mehr erlernt -> nil (wie ohne gemerkte Wahl)
+    local id = tonumber(key:match("^extra_(%d+)$"))
+    local n = id and SpellName(id)
+    if not n then return nil end
+    for _, v in ipairs(e.extraVariants or {}) do
+        if v.name == n then return v end
     end
 end
 
@@ -542,12 +558,142 @@ function Variant.Choices(e)
     for _, v in ipairs(e.variants or {}) do
         local spell = BestCast(v.castIds)
         if spell then
-            local name = (type(spell) == "string" and spell) or SpellName(spell) or SpellName(v.castIds[1]) or v.key
+            local name = (type(spell) == "string" and spell) or SpellName(spell) or SpellName(v.castIds[1])
+                or v.name or v.key
             list[#list + 1] = { spell = spell, vkey = v.key, name = name, last = v.key == last,
-                icon = SpellIcon(spell) or SpellIcon(v.castIds[1]) or FALLBACK_ICON }
+                icon = SpellIcon(spell) or SpellIcon(v.castIds[1]) or v.icon or FALLBACK_ICON }
         end
     end
     return list
+end
+
+-- Siegel-Wort der Sprache: erstes Wort eines bekannten Siegelnamens (e.wordIds), nur gültig,
+-- wenn mindestens ein weiterer Siegelname damit beginnt (sonst nil: Sprachen ohne Leerzeichen
+-- oder mit anderer Wortstellung behalten die reine ID-/Namens-Erkennung)
+function Variant.Word(e)
+    if e.word then return e.word end
+    local ids = e.wordIds or {}
+    for i, id in ipairs(ids) do
+        local n = SpellName(id)
+        local w = n and not IsSecret(n) and n:match("^(%S+)%s")
+        if w then
+            for j, other in ipairs(ids) do
+                if j ~= i and Variant.HasWord(SpellName(other), w) then
+                    e.word = w
+                    return w
+                end
+            end
+        end
+    end
+    return nil
+end
+
+-- beginnt der Name mit dem Wort (gefolgt von einem Leerzeichen)? Secret-Werte -> false
+function Variant.HasWord(name, word)
+    if type(name) ~= "string" or IsSecret(name) or not word then return false end
+    return name:sub(1, #word + 1) == word .. " "
+end
+
+-- aktive Aura, deren Name mit dem Siegel-Wort beginnt (scan.list enthält nur lesbare Auren)
+function Variant.WordActive(e, scan)
+    local w = Variant.Word(e)
+    if not w or not scan or not scan.list then return false end
+    for _, a in ipairs(scan.list) do
+        if Variant.HasWord(a.name, w) then return true end
+    end
+    return false
+end
+
+-- erlernte, aktive Zauber des Zauberbuchs: { { id, name, icon }, ... }; nil = API fehlt
+function Variant.SpellbookSpells()
+    local sb = C_SpellBook
+    if not (sb and sb.GetNumSpellBookSkillLines and sb.GetSpellBookSkillLineInfo and sb.GetSpellBookItemInfo) then
+        return nil
+    end
+    local E = Enum or {}
+    local bank = (E.SpellBookSpellBank and E.SpellBookSpellBank.Player) or 0
+    local spellType = (E.SpellBookItemType and E.SpellBookItemType.Spell) or 1
+    local okN, numLines = pcall(sb.GetNumSpellBookSkillLines)
+    if not okN or type(numLines) ~= "number" or IsSecret(numLines) then return nil end
+    local out = {}
+    for line = 1, numLines do
+        local okL, li = pcall(sb.GetSpellBookSkillLineInfo, line)
+        if not okL or type(li) ~= "table" then li = {} end
+        local off, cnt = li.itemIndexOffset, li.numSpellBookItems
+        if type(off) == "number" and type(cnt) == "number" and not IsSecret(off) and not IsSecret(cnt) then
+            for idx = off + 1, off + cnt do
+                local okI, info = pcall(sb.GetSpellBookItemInfo, idx, bank)
+                if okI and type(info) == "table" then
+                    local id, name, typ = info.spellID, info.name, info.itemType
+                    if not IsSecret(id) and not IsSecret(name) and not IsSecret(typ) and typ == spellType
+                        and type(id) == "number" and type(name) == "string"
+                        and info.isPassive ~= true and info.isOffSpec ~= true then
+                        local icon = info.iconID
+                        if IsSecret(icon) then icon = nil end
+                        out[#out + 1] = { id = id, name = name, icon = icon }
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- deckt eine feste Variante den Zauber ab (per ID oder per Name)?
+function Variant.Covered(base, id, name)
+    for _, v in ipairs(base) do
+        if v.matchSet[id] or v.nameSet[name] then return true end
+        for vid in pairs(v.matchSet) do
+            if SpellName(vid) == name then return true end
+        end
+    end
+    return false
+end
+
+-- Zusatz-Varianten: erlernte Zauber mit dem Siegel-Wort, die keine feste Variante abdeckt
+-- (key "extra_<spellID>", Name/Icon aus dem Spiel). Ohne Zauberbuch-API nur die festen Varianten.
+function Variant.RefreshExtras(e)
+    local list, extras, byName = {}, {}, {}
+    for i, v in ipairs(e.baseVariants) do list[i] = v end
+    local w = Variant.Word(e)
+    local spells = w and Variant.SpellbookSpells() or nil
+    for _, s in ipairs(spells or {}) do
+        if Variant.HasWord(s.name, w) and not Variant.Covered(e.baseVariants, s.id, s.name) then
+            local v = byName[s.name]
+            if v then   -- weiterer Rang desselben Zaubers
+                if not v.matchSet[s.id] then
+                    v.castIds[#v.castIds + 1] = s.id
+                    v.matchSet[s.id] = true
+                end
+            else
+                v = { key = "extra_" .. s.id, castIds = { s.id }, matchSet = { [s.id] = true },
+                      nameSet = { [s.name] = true }, name = s.name, icon = s.icon, extra = true }
+                byName[s.name] = v
+                extras[#extras + 1] = v
+                list[#list + 1] = v
+            end
+        end
+    end
+    e.variants, e.extraVariants = list, extras
+    -- gemerkte Zusatz-Variante unter neuem Key (anderer Rang) gefunden -> Key nachziehen;
+    -- nicht mehr erlernte bleibt gespeichert, gilt aber als keine Wahl (VariantByKey -> nil)
+    local last = cdb and cdb.lastVariant and cdb.lastVariant[e.key]
+    local v = last and VariantByKey(e, last)
+    if v and v.key ~= last then cdb.lastVariant[e.key] = v.key end
+end
+
+-- Zeile für /br debug
+function Variant.DebugLine()
+    local parts, word = {}, nil
+    for _, e in ipairs(entries) do
+        if e.baseVariants then
+            word = Variant.Word(e)
+            for _, v in ipairs(e.extraVariants or {}) do
+                parts[#parts + 1] = ("%s:%d"):format(v.name, v.castIds[1])
+            end
+        end
+    end
+    return ("seal: word=%s extra=%s"):format(tostring(word), #parts > 0 and table.concat(parts, ", ") or "none")
 end
 
 -- Quelle 1: eigener erfolgreicher Zauber (UNIT_SPELLCAST_SUCCEEDED)
@@ -800,6 +946,8 @@ local function CheckMissing(e, scan)
             end
         end
     end
+    -- Siegel: jede Aura mit dem Siegel-Wort zählt (auch neue Siegel mit unbekannter ID)
+    if e.wordIds and Variant.WordActive(e, scan) then return false end
     if scan.unreliable then return nil end
     return true
 end

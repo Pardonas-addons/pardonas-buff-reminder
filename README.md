@@ -32,7 +32,7 @@ Built for **WoW Forever** (Interface `16001`).
   - Mage: Arcane Intellect, armor (Frost/Ice/Mage)
   - Warlock: Demon Skin / Demon Armor (Fel Armor if the game has it)
   - Druid: Mark of the Wild, Thorns
-  - Paladin: any aura, any seal, any blessing, Righteous Fury
+  - Paladin: any aura, any seal, any blessing, Righteous Fury. Any active seal counts, including new WoW Forever seals such as Seal of Fury; learned seals the addon does not list itself also appear in the right-click menu (name and icon from the game).
   - Shaman: Lightning Shield (Water / Earth Shield if the game has them)
   - Hunter: any aspect, Trueshot Aura
   - Warrior: Battle Shout (Commanding Shout if the game has it)
