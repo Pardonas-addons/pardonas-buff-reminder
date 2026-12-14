@@ -1,4 +1,4 @@
--- Pardona's Buff Reminder – Alles stummschalten (Schalter expMuteAll, beta) und Ruhe in Rastgebieten
+-- Pardona's Buff Reminder – Alles stummschalten (Schalter expMuteAll) und Ruhe in Rastgebieten
 -- (Schalter expQuietRested, beta): Zustand, Ablauf, Chatzeilen und die Prüfung, ob eine Zeile gerade
 -- unterdrückt wird (aus Evaluate); Schlachtfelder & Arenen (Verfolgung und Verbrauchsgüter ausblenden).
 -- Abhängigkeiten (beim Laden): Core.lua, Supply.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)

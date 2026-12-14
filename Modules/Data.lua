@@ -104,7 +104,7 @@ local CLASS_BUFFS = {
                   19876, 19895, 19896, 27151, 48943, 19888, 19897, 19898, 27152, 48945,
                   19891, 19899, 19900, 27153, 48947, 32223 },
           nameIds = { 465, 7294, 19746, 19876, 19888, 19891, 32223 } },
-        { key = "seal", level = 1, label = "SEAL",
+        { key = "seal", level = 1, defaultOff = true, label = "SEAL",
           -- Siegel des Kreuzfahrers (21082 …): Classic-IDs, im Spiel per /br auras zu bestätigen
           ids = { 21084, 20154, 20375, 20165, 20166, 20164, 31801, 53736, 53720, 31892,
                   21082, 20162, 20305, 20306, 20307, 20308, 27158 },

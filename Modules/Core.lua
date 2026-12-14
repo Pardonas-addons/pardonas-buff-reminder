@@ -153,11 +153,13 @@ local function PrintVersionNotice()
     end
 end
 
--- Freigegebene Schalter (seit 1.5.0): ohne Nutzerwert immer an, abschaltbar wie bisher
+-- Freigegebene Schalter (seit 1.5.0, Gruppe/Segen/Tier/eigene Buffs/Ränge/Alles stummschalten
+-- seit 1.8.0): ohne Nutzerwert immer an, abschaltbar wie bisher
 Cfg.RELEASED_EXP = {
     expExpiry = true, expConsumables = true, expElixirs = true, expScrolls = true,
     expWeaponItems = true, expVariantMenu = true, expTracking = true, expReagents = true,
-    expRestock = true,
+    expRestock = true, expGroup = true, expBlessings = true, expPet = true,
+    expCustomBuffs = true, expRanks = true, expMuteAll = true,
 }
 
 -- Experimentelle Schalter, die ohne Nutzerwert in JEDEM Build aus sind (auch Entwickler-, Alpha-
@@ -168,7 +170,7 @@ Cfg.OFF_EXP = {
 }
 
 -- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
--- übrige experimentelle (expPet, expGroup, expBlessings, expRanks, expMuteAll, expUsable, expCustomBuffs) in Test-Builds an,
+-- übrige experimentelle (nur noch expUsable) in Test-Builds an,
 -- in Release-Versionen aus. /br debug zeigt den Wert von ExpOn, also den wirksamen Zustand.
 local function ExpOn(key)
     local v = db and db[key]

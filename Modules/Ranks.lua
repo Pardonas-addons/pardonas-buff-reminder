@@ -1,4 +1,4 @@
--- Pardona's Buff Reminder – Warnung bei niedrigen Zauberrängen (Schalter expRanks, beta): erkennt
+-- Pardona's Buff Reminder – Warnung bei niedrigen Zauberrängen (Schalter expRanks): erkennt
 -- gewirkte niedrigere Ränge, zeigt sie als Zeile (außerhalb des Kampfes sofort, sonst nach dem Kampf),
 -- Akzeptieren und Ersetzen auf den Aktionsleisten.
 -- Abhängigkeiten (beim Laden): Core.lua, Data.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)

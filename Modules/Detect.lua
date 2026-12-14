@@ -542,7 +542,7 @@ end
 -- Variantenmenü (Schalter expVariantMenu): nur für markierte Variantengruppen
 -- (CAST_DATA menu = true), mit "Linksklick zaubert Buff" und nicht für Gruppen-Zeilen
 function Variant.MenuOn(e)
-    -- Tier-Zeilen (Tier rufen/wiederbeleben, Dämon): eigener Beta-Schalter expPet
+    -- Tier-Zeilen (Tier rufen/wiederbeleben, Dämon): eigener Schalter expPet
     if e ~= nil and e.kind == "pet" then
         return e.petMenu == true and db.clickCast and ExpOn("expPet") and true or false
     end

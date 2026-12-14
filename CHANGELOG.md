@@ -6,7 +6,10 @@ Features marked (beta) are experimental: on in beta versions, off by default in 
 
 ## Unreleased
 
-## 1.7.1-beta1 – 2026-12-09
+## 1.8.0 – 2026-12-14
+### Changed
+- No longer beta, now on by default: group buffs (including Paladin blessings and the single version when only one player needs the buff), pet reminders for hunters and warlocks, your own buffs, the low spell rank warning and muting all reminders. Each can still be turned off in the settings.
+- Paladins: the seal reminder is off by default, since seals only last 30 seconds. You can turn it on in the Class Buffs tab.
 ### Fixed
 - Paladins: Seal of Fury (and other new seals) count as an active seal and can be chosen in the right-click menu
 

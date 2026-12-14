@@ -1,4 +1,4 @@
--- Pardona's Buff Reminder – Eigene Buffs (Schalter expCustomBuffs, beta): Buffs, die der Spieler selbst
+-- Pardona's Buff Reminder – Eigene Buffs (Schalter expCustomBuffs): Buffs, die der Spieler selbst
 -- hinzufügt – per Item (Benutzen-Effekt) oder per Zauber-ID bzw. Buff-Name. Daten pro Charakter,
 -- Erkennung über den gemeinsamen Aura-Scan, Warnzeile (Item benutzen / Zauber wirken, nicht in den
 -- Taschen; keine Zeile während der Abklingzeit), Optionen je Eintrag (Fehlt-/Ablauf-Warnung),
@@ -665,7 +665,7 @@ function Custom.OnDrop()
 end
 
 ---------------------------------------------------------------------------
--- Einstellungen: Abschnitt "Eigene Buffs (beta)" im Tab "Weitere Buffs" (aufgebaut wie "Eigene
+-- Einstellungen: Abschnitt "Eigene Buffs" im Tab "Weitere Buffs" (aufgebaut wie "Eigene
 -- Items" im Tab "Vorräte"): Schalter mit Hinweis, Liste (Häkchen, Icon, Name, Herkunft, Entfernen),
 -- Feld "Item hinzufügen", Feld "Item, Zauber-ID oder Name" mit Knopf, Hinweis, Tipp, Fehlerzeile.
 -- Die Liste ist eingeklappt, solange der Schalter aus ist (Demo-Modus: immer sichtbar).
@@ -702,7 +702,7 @@ function Custom.BuildSettings()
     local ui = { rows = {} }
     Custom.ui = ui
     local f = Cfg.NewSection("other", 52)
-    ui.check = Cfg.MakeBetaCheck(f, L.EXP_CUSTOM, 16, 0, function(self)
+    ui.check = Cfg.MakeCheck(f, L.EXP_CUSTOM, 16, 0, function(self)
         db.expCustomBuffs = self:GetChecked() and true or false
         NoteDeferred()
         ns.Evaluate()

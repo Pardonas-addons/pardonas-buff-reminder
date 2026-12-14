@@ -839,7 +839,7 @@ function Cfg.MakeBetaCheck(parent, text, x, y, onClick)
     return cb
 end
 
--- Fußzeile "(beta) = experimentell …" unten in Tabs mit Beta-Funktionen (Tier, Gruppe); Rückgabe: neues y
+-- Fußzeile "(beta) = experimentell …" unten in Tabs mit Beta-Funktionen (Anzeige); Rückgabe: neues y
 function Cfg.AddFooter(p, y)
     local fs = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     fs:SetPoint("TOPLEFT", 16, y - 10)
@@ -1098,10 +1098,10 @@ function Cfg.BuildDisplayTab()
     Cfg.FinishTab(p, Cfg.BuildQuietSection(p, y))
 end
 
--- Tab "Anzeige", unten: Alles stummschalten (beta), Ruhe in Rastgebieten (beta) mit "Vorräte
+-- Tab "Anzeige", unten: Alles stummschalten, Ruhe in Rastgebieten (beta) mit "Vorräte
 -- trotzdem anzeigen", Nicht wirkbare Zauber anzeigen (beta), Fußzeile "(beta) = …". Rückgabe: neues y
 function Cfg.BuildQuietSection(p, y)
-    config.expMuteAllCB = Cfg.MakeBetaCheck(p, L.EXP_MUTE_ALL, 16, y, function(self)
+    config.expMuteAllCB = Cfg.MakeCheck(p, L.EXP_MUTE_ALL, 16, y, function(self)
         db.expMuteAll = self:GetChecked() and true or false
         RefreshConfig()
     end)
@@ -1227,12 +1227,12 @@ function Cfg.BuildClassTab()
     Cfg.belowHeight = -by + 10
 end
 
--- Tab "Tier" (Jäger/Hexenmeister; im Demo-Modus für alle sichtbar): Beta-Schalter, darunter die
+-- Tab "Tier" (Jäger/Hexenmeister; im Demo-Modus für alle sichtbar): Schalter, darunter die
 -- Einzelschalter der eigenen Klasse (eingeklappt, solange der Schalter aus ist)
 function Cfg.BuildPetTab()
     Cfg.NewTab("pet", "TAB_PET")
     local f = Cfg.NewSection("pet", 24)
-    config.expPetCB = Cfg.MakeBetaCheck(f, L.EXP_PET, 16, 0, function(self)
+    config.expPetCB = Cfg.MakeCheck(f, L.EXP_PET, 16, 0, function(self)
         db.expPet = self:GetChecked() and true or false
         if menu:IsShown() then menu:Hide() end   -- nächstes Öffnen mit/ohne Tier-Auswahl
         NoteDeferred()
@@ -1278,7 +1278,6 @@ function Cfg.BuildPetTab()
             })
         end
     end
-    Cfg.FooterSection("pet")
     Cfg.LayoutTab("pet")
 end
 
@@ -1331,11 +1330,6 @@ function Cfg.LayoutTab(tabKey)
     Cfg.FinishTab(t.content, y)
 end
 
--- Fußzeile "(beta) = …" als letzter Abschnitt eines Tabs
-function Cfg.FooterSection(tabKey)
-    Cfg.AddFooter(Cfg.NewSection(tabKey, 30), 10)
-end
-
 -- Rollen-Art als Zelle der zweispaltigen Liste (col 1/2, row 1-3): Haken, Icon, Name, Anzahl.
 -- Der Name wird bei Platzmangel gekürzt; der volle Name steht im Tooltip. Zeile in
 -- Cfg.configRows, damit RefreshConfig Haken, Icon, Name und Anzahl setzt.
@@ -1382,7 +1376,7 @@ function Cfg.MakeScrollCell(parent, e, col, row)
 end
 
 -- Tab "Weitere Buffs" (Buffs aktiv halten): allgemeine Buffs, "Nur in Instanzen" mit Hinweis,
--- Steine/Öle/Gifte, Elixiere mit Liste, Rollen mit Liste, Verfolgung, eigene Buffs (beta)
+-- Steine/Öle/Gifte, Elixiere mit Liste, Rollen mit Liste, Verfolgung, eigene Buffs
 function Cfg.BuildOtherTab()
     Cfg.NewTab("other", "TAB_OTHER")
     local f = Cfg.NewSection("other", 26 * #GENERAL_BUFFS)
@@ -1453,9 +1447,8 @@ function Cfg.BuildOtherTab()
     config.trackEmpty = Cfg.trackSection:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     config.trackEmpty:SetPoint("TOPLEFT", 44, -2)
     config.trackEmpty:SetText(L.TRACK_EMPTY)
-    -- Eigene Buffs (beta): Schalter, Liste, Eingabefelder (Custom.lua); darunter "(beta) = …"
+    -- Eigene Buffs: Schalter, Liste, Eingabefelder (Custom.lua)
     Custom.BuildSettings()
-    Cfg.FooterSection("other")
     Cfg.LayoutElixirs()   -- ordnet auch den Tab an
 end
 
@@ -1577,12 +1570,12 @@ function Cfg.LayoutElixirs()
     Cfg.LayoutTab("other")
 end
 
--- Tab "Ränge" (für alle Klassen): Beta-Schalter "Warnung bei niedrigen Zauberrängen", Erklärung,
--- Liste der akzeptierten Ränge (eingeklappt, solange der Schalter aus ist), Fußzeile "(beta) = …"
+-- Tab "Ränge" (für alle Klassen): Schalter "Warnung bei niedrigen Zauberrängen", Erklärung,
+-- Liste der akzeptierten Ränge (eingeklappt, solange der Schalter aus ist)
 function Cfg.BuildRanksTab()
     Cfg.NewTab("ranks", "TAB_RANKS")
     local f = Cfg.NewSection("ranks", 24)
-    config.expRanksCB = Cfg.MakeBetaCheck(f, L.EXP_RANKS, 16, 0, function(self)
+    config.expRanksCB = Cfg.MakeCheck(f, L.EXP_RANKS, 16, 0, function(self)
         db.expRanks = self:GetChecked() and true or false
         NoteDeferred()
         Evaluate()
@@ -1602,7 +1595,6 @@ function Cfg.BuildRanksTab()
     config.rankEmpty = Cfg.rankSection:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     config.rankEmpty:SetPoint("TOPLEFT", 44, -20)
     config.rankEmpty:SetText(L.RANKS_EMPTY)
-    Cfg.FooterSection("ranks")
     Cfg.LayoutRanks()
 end
 
@@ -1883,7 +1875,7 @@ end
 function Cfg.BuildGroupTab(hasBlessings)
     local p = Cfg.NewTab("group", "TAB_GROUP")
     local y = -8
-    config.expGroupCB = Cfg.MakeBetaCheck(p, L.EXP_GROUP, 16, y, function(self)
+    config.expGroupCB = Cfg.MakeCheck(p, L.EXP_GROUP, 16, y, function(self)
         db.expGroup = self:GetChecked() and true or false
         if not GroupFeatureOn() then wipe(Group.groupState) else Group.MarkGroupDirty() end
         NoteDeferred()
@@ -1947,7 +1939,7 @@ function Cfg.BuildGroupTab(hasBlessings)
     y = y - 22
     -- Segen des Paladins in den Gruppenbuffs (nur Paladine; aus, solange Pally Power geladen ist)
     if hasBlessings then
-        config.blessCB = Cfg.MakeBetaCheck(p, L.EXP_BLESSINGS, 36, y, function(self)
+        config.blessCB = Cfg.MakeCheck(p, L.EXP_BLESSINGS, 36, y, function(self)
             db.expBlessings = self:GetChecked() and true or false
             wipe(Group.groupState)
             Group.MarkGroupDirty()
@@ -1961,7 +1953,7 @@ function Cfg.BuildGroupTab(hasBlessings)
         config.blessNote:SetJustifyH("LEFT")
         y = y - 16
     end
-    Cfg.FinishTab(p, Cfg.AddFooter(p, y))
+    Cfg.FinishTab(p, y)
 end
 
 local function BuildConfig()
