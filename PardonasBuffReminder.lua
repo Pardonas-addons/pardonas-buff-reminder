@@ -265,12 +265,20 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         SafeRegisterEvent(self, "UI_ERROR_MESSAGE")
         Pet.RegisterEvents(self, SafeRegisterEvent)   -- Tier: UNIT_PET, Laune (nur Jäger)
         Supply.RegisterEvents(self, SafeRegisterEvent)   -- Vorräte: Ruhebereich, Händler, Bank
+        Supply.RegisterTalentEvents(self, SafeRegisterEvent)   -- Talent Reagenzwirtschaft
         Restock.RegisterEvents(self, SafeRegisterEvent)  -- Auffüllen: Händlerliste, Gold
         Usable.RegisterEvents(SafeRegisterEvent)         -- nicht wirkbar: eigener Frame (Mana, Abklingzeit)
         ns.Custom.RegisterEvents(SafeRegisterEvent)      -- eigene Buffs: Abklingzeit-Ende (eigener Frame)
         -- 1-s-Ticker: Prüfung; danach Abklingzeit-Text der nicht wirkbaren Zeilen (auch im Kampf)
         C_Timer.NewTicker(1, function() Evaluate(); Usable.Tick() end)
         return
+    end
+
+    -- Talent Reagenzwirtschaft neu prüfen (danach Evaluate/RefreshConfig); SPELLS_CHANGED und
+    -- PLAYER_ENTERING_WORLD laufen danach wie bisher weiter
+    if Supply.TALENT_EVENTS[event] and cdb then
+        Supply.OnTalentEvent()
+        if event == "PLAYER_TALENT_UPDATE" or event == "TRAIT_CONFIG_UPDATED" then return end
     end
 
     if event == "ITEM_DATA_LOAD_RESULT" then
@@ -522,6 +530,7 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(Mute.DebugLine())
         dprint(Mute.BgDebugLine())
         dprint(Usable.DebugLine())
+        dprint(Supply.ReagentTalentDebugLine())
         dprint(Variant.DebugLine())   -- Siegel-Wort und Zusatz-Siegel aus dem Zauberbuch
         for _, line in ipairs(ns.Custom.DebugLines()) do dprint(line) end
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),

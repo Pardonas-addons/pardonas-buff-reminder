@@ -371,7 +371,10 @@ end
 
 local function IsEnabled(e)
     -- Reagenzien: nur mit aktivem Schalter (sonst keine Zeile, keine Mengenprüfung)
-    if e.kind == "reagent" then return ExpOn("expReagents") and ReagentThreshold(e.item) > 0 end
+    -- Talent Reagenzwirtschaft: nie (keine Warnung, kein Auffüllen; Schwellen bleiben gespeichert)
+    if e.kind == "reagent" then
+        return ExpOn("expReagents") and ReagentThreshold(e.item) > 0 and not Supply.HasReagentTalent()
+    end
     -- Vorräte (Munition, Seelensplitter, Tierfutter, eigene Items): gleicher Schalter wie Reagenzien
     if e.kind == "supply" then return ExpOn("expReagents") and Supply.Enabled(e) end
     -- eigene Buffs: Schalter expCustomBuffs und Häkchen in der Liste (pro Charakter)

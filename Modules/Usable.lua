@@ -1,8 +1,8 @@
 -- Pardona's Buff Reminder – Zeilen, deren Zauber gerade nicht wirkbar ist (Schalter expUsable, beta):
 -- fehlendes Reagenz, zu wenig Mana/Wut/Energie, Abklingzeit oder sonst nicht wirkbar. Nur Optik
 -- (Icon-Färbung/-Entsättigung, Hinweiszeile bzw. Tooltip-Zeile) – auch im Kampf; nie Attribute.
--- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua; zur Laufzeit: ns.rows (Display.lua),
--- Keybind.Update (Keybind.lua), Style.CurrentStyle (Style.lua), Custom.ApplyLook (Custom.lua)
+-- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Supply.lua (Supply.ReagentFree); zur Laufzeit:
+-- ns.rows (Display.lua), Keybind.Update (Keybind.lua), Style.CurrentStyle (Style.lua), Custom.ApplyLook (Custom.lua)
 
 local ADDON_NAME, ns = ...
 
@@ -11,6 +11,7 @@ local L = ns.L
 local Usable = ns.Usable
 local Style = ns.Style
 local Keybind = ns.Keybind
+local Supply = ns.Supply
 local IsSecret = ns.IsSecret
 local ExpOn = ns.ExpOn
 -- aus Data.lua
@@ -134,7 +135,10 @@ function Usable.StateOf(spell, now)
     if not id then return nil end
     -- 1. fehlendes Reagenz
     local rank = RANK_INFO[id]
-    if rank and rank.item and Usable.ItemCount(rank.item) == 0 then return "reagent", rank.item, id end
+    -- Talent Reagenzwirtschaft: ein fehlendes Händler-Reagenz zählt nicht (Supply.ReagentFree)
+    if rank and rank.item and not Supply.ReagentFree(rank.item) and Usable.ItemCount(rank.item) == 0 then
+        return "reagent", rank.item, id
+    end
     -- 2. zu wenig Ressource / später 4. sonst nicht wirkbar
     local usable, noPower
     if C_Spell and C_Spell.IsSpellUsable then

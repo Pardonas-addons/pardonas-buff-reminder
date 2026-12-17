@@ -423,3 +423,4 @@ L["BG_TRACKING_NOTE"] = "Herbs, minerals, fish and treasure: there is nothing to
 L["BG_CONSUMABLES"] = "Food, elixir and scroll reminders"
 L["BG_CONSUMABLES_NOTE"] = "They are lost on every death there. Flasks and weapon buffs stay on."
 L["GROUP_MODE_NOTE"] = "Battlegrounds and arenas count only with Always."
+L["REAGENT_TALENT_NOTE"] = "%s learned: no reagent warnings or restocking needed."

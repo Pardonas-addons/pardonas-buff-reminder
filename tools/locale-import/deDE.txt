@@ -423,3 +423,4 @@ L["BG_TRACKING_NOTE"] = "Kräuter, Erze, Fische und Schätze: Dort gibt es nicht
 L["BG_CONSUMABLES"] = "Erinnerungen für Essen, Elixiere und Rollen"
 L["BG_CONSUMABLES_NOTE"] = "Sie gehen dort bei jedem Tod verloren. Fläschchen und Waffen-Buffs bleiben an."
 L["GROUP_MODE_NOTE"] = "Schlachtfelder und Arenen zählen nur bei Immer."
+L["REAGENT_TALENT_NOTE"] = "%s gelernt: keine Reagenzien-Warnungen und kein Auffüllen nötig."

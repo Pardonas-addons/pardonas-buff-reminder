@@ -6,6 +6,10 @@ Features marked (beta) are experimental: on in beta versions, off by default in 
 
 ## Unreleased
 
+## 1.8.1-beta1 – 2026-12-17
+### Added
+- Reagent Economy talent: while it is learned, reagent warnings, reagent restocking and the missing reagent icon are skipped automatically. Your thresholds stay saved for when you unlearn it.
+
 ## 1.8.0 – 2026-12-16
 ### Changed
 - No longer beta, now on by default: group buffs (including Paladin blessings and the single version when only one player needs the buff), pet reminders for hunters and warlocks, your own buffs, the low spell rank warning and muting all reminders. Each can still be turned off in the settings.

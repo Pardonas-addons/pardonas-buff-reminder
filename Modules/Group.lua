@@ -465,7 +465,8 @@ function Group.GroupActionFor(e, list)
     }
     local gspell, item = Group.GroupSpellFor(e, target.variant)
     a.covered = Group.CoveredMissing(e, list, target)
-    a.groupAvail = gspell ~= nil and (not item or (ItemCount(item) or 1) > 0)
+    -- Talent Reagenzwirtschaft: Händler-Reagenz gilt als vorhanden (Supply.ReagentFree, zur Laufzeit)
+    a.groupAvail = gspell ~= nil and (not item or ns.Supply.ReagentFree(item) or (ItemCount(item) or 1) > 0)
     if a.groupAvail and a.covered >= Group.MinPlayers() then
         a.spell, a.isGroup = gspell, true
     else

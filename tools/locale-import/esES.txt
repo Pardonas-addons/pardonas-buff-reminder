@@ -423,3 +423,4 @@ L["BG_TRACKING_NOTE"] = "Hierbas, minerales, peces y tesoros: allí no hay nada 
 L["BG_CONSUMABLES"] = "Recordatorios de comida, elixires y pergaminos"
 L["BG_CONSUMABLES_NOTE"] = "Allí se pierden con cada muerte. Los frascos y las mejoras de arma se mantienen."
 L["GROUP_MODE_NOTE"] = "Los campos de batalla y las arenas solo cuentan con Siempre."
+L["REAGENT_TALENT_NOTE"] = "%s aprendido: no hacen falta avisos ni reposición de componentes."

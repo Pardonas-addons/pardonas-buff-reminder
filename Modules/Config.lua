@@ -162,6 +162,9 @@ function RefreshConfig()
     local expReag = ExpOn("expReagents")
     if Supply.dirty then Cfg.LayoutSupplies() end
     for _, w in ipairs(Cfg.reagentRows) do Cfg.RefreshSupplyRow(w, expReag) end
+    if config.reagentTalentNote then
+        config.reagentTalentNote:SetText(L.REAGENT_TALENT_NOTE:format(Supply.ReagentTalentName() or "Reagent Economy"))
+    end
     for _, w in pairs(Cfg.supplyItemRows) do
         if w.icon:IsShown() then Cfg.RefreshSupplyRow(w, expReag) end
     end
@@ -1737,6 +1740,14 @@ function Cfg.BuildSuppliesTab()
     snoozeNote:SetText(L.SUPPLY_SNOOZE_NOTE)
     local function on() return ExpOn("expReagents") end
     local fixed = #reagentEntries + #Supply.classEntries
+    -- Talent Reagenzwirtschaft gelernt: graue Hinweiszeile über den Reagenzien (sonst ohne Lücke)
+    f = Cfg.NewSection("supplies", 14, function()
+        return on() and #reagentEntries > 0 and Supply.HasReagentTalent()
+    end)
+    config.reagentTalentNote = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    config.reagentTalentNote:SetPoint("TOPLEFT", 22, 0)
+    config.reagentTalentNote:SetWidth(Cfg.WIDTH - 40)
+    config.reagentTalentNote:SetJustifyH("LEFT")
     f = Cfg.NewSection("supplies", 18 + 26 * fixed, on)
     -- Spaltenköpfe über den Feldern "Min.", "Kritisch" (0 = aus) und "Auffüllen auf"
     config.supplyCols = {}

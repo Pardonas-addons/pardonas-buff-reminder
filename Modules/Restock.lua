@@ -131,7 +131,9 @@ function Restock.Collect()
     local offers, list, seen = Restock.ReadMerchant(), {}, {}
     local above = db.restockAbove == true
     for _, e in ipairs(entries) do
-        local id = Supply.IsSupply(e) and knownCache[e.key] and IsEnabled(e) and Restock.ItemOf(e)
+        -- Talent Reagenzwirtschaft: keine Reagenzien (entfallen schon über IsEnabled; hier ausdrücklich)
+        local id = Supply.IsSupply(e) and knownCache[e.key] and IsEnabled(e)
+            and not (e.kind == "reagent" and Supply.ReagentFree(e.item)) and Restock.ItemOf(e)
         local o = id and not seen[id] and offers[id]
         local count = o and Supply.Count(e)
         local target = count and Supply.Refill(e)

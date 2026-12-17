@@ -1,6 +1,7 @@
 -- Pardona's Buff Reminder – Vorräte (Vorratswarnung): Munition, Seelensplitter, Tierfutter, eigene Items;
 -- Zurückstellen bis zur nächsten Stadt und kritische Grenze; /br item (add/list/remove).
--- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua)
+-- Abhängigkeiten (beim Laden): Core.lua, Data.lua, Items.lua, Detect.lua; zur Laufzeit: ns.Evaluate (Evaluate.lua), ns.RefreshConfig (Config.lua),
+-- Restock.Refresh (Restock.lua)
 
 local ADDON_NAME, ns = ...
 
@@ -26,6 +27,7 @@ local SpellIcon = ns.SpellIcon
 -- aus Data.lua
 local Sound = ns.Sound
 local FALLBACK_ICON = ns.FALLBACK_ICON
+local REAGENT_INFO = ns.REAGENT_INFO
 -- aus Items.lua
 local ItemName = ns.ItemName
 local ItemIcon = ns.ItemIcon
@@ -568,6 +570,121 @@ function Supply.AmmoAlert(combat)
     Sound.Play(db.sound)
 end
 
+---------------------------------------------------------------------------
+-- Talent "Reagenzwirtschaft" (WoW Forever, passiv): Klassenfähigkeiten brauchen keine
+-- Händler-Reagenzien mehr. Solange es gelernt ist: keine Reagenzien-Warnungen (IsEnabled,
+-- Detect.lua), kein Auffüllen von Reagenzien (Restock.Collect), kein graues Reagenz-Icon
+-- (Usable.StateOf), Gruppenversion ohne Reagenz-Prüfung (Group.GroupActionFor). Alle Einträge in
+-- REAGENT_INFO sind Händler-Reagenzien; Seelensplitter, Munition und eigene Items bleiben.
+-- Erkennung: IsPlayerSpell(ID) für eine ID aus REAGENT_TALENT_IDS; sonst über den lokalisierten
+-- Namen (C_Spell.GetSpellName) -> andere Spell-ID (C_Spell.GetSpellInfo bzw. Zauberbuch) ->
+-- IsPlayerSpell. Ergebnis zwischengespeichert, neu geprüft bei Supply.TALENT_EVENTS.
+---------------------------------------------------------------------------
+Supply.REAGENT_TALENT_IDS = { 1225503 }
+Supply.TALENT_EVENTS = {
+    SPELLS_CHANGED = true, PLAYER_TALENT_UPDATE = true, TRAIT_CONFIG_UPDATED = true, PLAYER_ENTERING_WORLD = true,
+}
+Supply.talent = nil   -- nil = noch nicht geprüft, sonst { known = bool, id = Spell-ID, via = "id"|"name" }
+
+-- Zauber gelernt? (IsPlayerSpell, Rückfall C_SpellBook.IsSpellKnown; Secret/Fehler = nein)
+function Supply.PlayerSpell(id)
+    if type(id) ~= "number" or IsSecret(id) then return false end
+    local fn = (type(IsPlayerSpell) == "function" and IsPlayerSpell)
+        or (C_SpellBook and type(C_SpellBook.IsSpellKnown) == "function" and C_SpellBook.IsSpellKnown)
+    if not fn then return false end
+    local ok, r = pcall(fn, id)
+    return ok and not IsSecret(r) and r == true
+end
+
+-- Lokalisierter Name des Talents (erste ID der Liste); nil = nicht lesbar
+function Supply.ReagentTalentName()
+    if not (C_Spell and type(C_Spell.GetSpellName) == "function") then return nil end
+    local ok, n = pcall(C_Spell.GetSpellName, Supply.REAGENT_TALENT_IDS[1])
+    if ok and type(n) == "string" and not IsSecret(n) and n ~= "" then return n end
+    return nil
+end
+
+-- Spell-IDs, die der Client zum Namen kennt (C_Spell.GetSpellInfo; Zauberbuch-Platz)
+function Supply.IdsByName(name)
+    local ids = {}
+    if C_Spell and type(C_Spell.GetSpellInfo) == "function" then
+        local ok, info = pcall(C_Spell.GetSpellInfo, name)
+        if ok and type(info) == "table" and not IsSecret(info) then ids[#ids + 1] = info.spellID end
+    end
+    local sb = C_SpellBook
+    if sb and type(sb.FindSpellBookSlotForSpell) == "function" and type(sb.GetSpellBookItemInfo) == "function" then
+        local ok, slot, bank = pcall(sb.FindSpellBookSlotForSpell, name)
+        if ok and type(slot) == "number" and not IsSecret(slot) and not IsSecret(bank) then
+            local ok2, info = pcall(sb.GetSpellBookItemInfo, slot, bank)
+            if ok2 and type(info) == "table" and not IsSecret(info) then ids[#ids + 1] = info.spellID end
+        end
+    end
+    return ids
+end
+
+-- Erkennung ohne Zwischenspeicher
+function Supply.DetectReagentTalent()
+    for _, id in ipairs(Supply.REAGENT_TALENT_IDS) do
+        if Supply.PlayerSpell(id) then return { known = true, id = id, via = "id" } end
+    end
+    local name = Supply.ReagentTalentName()
+    if name then
+        for _, id in ipairs(Supply.IdsByName(name)) do
+            if type(id) == "number" and not IsSecret(id) and id ~= Supply.REAGENT_TALENT_IDS[1]
+                and Supply.PlayerSpell(id) then
+                return { known = true, id = id, via = "name" }
+            end
+        end
+    end
+    return { known = false }
+end
+
+-- Talent gelernt? (zwischengespeichert)
+function Supply.HasReagentTalent()
+    if not Supply.talent then Supply.talent = Supply.DetectReagentTalent() end
+    return Supply.talent.known
+end
+
+-- Braucht dieses Item gerade nicht vorrätig zu sein? (Händler-Reagenz bei gelerntem Talent)
+function Supply.ReagentFree(item)
+    return item ~= nil and REAGENT_INFO[item] ~= nil and Supply.HasReagentTalent()
+end
+
+-- PLAYER_LOGIN: Talent-Events (SPELLS_CHANGED/PLAYER_ENTERING_WORLD registriert die Hauptdatei)
+function Supply.RegisterTalentEvents(frame, reg)
+    reg(frame, "PLAYER_TALENT_UPDATE")
+    reg(frame, "TRAIT_CONFIG_UPDATED")
+end
+
+-- Talent neu prüfen (sofort und nach 1 Sek., falls der Client es noch nicht meldet), dann
+-- Warnungen, Auffüllen-Fenster und Einstellungen aktualisieren
+function Supply.OnTalentEvent()
+    Supply.talent = Supply.DetectReagentTalent()
+    ns.Evaluate()
+    Restock.Refresh()
+    ns.RefreshConfig()
+    if Supply.talentTimer then return end
+    Supply.talentTimer = true
+    C_Timer.After(1, function()
+        Supply.talentTimer = nil
+        local was = Supply.talent.known
+        Supply.talent = Supply.DetectReagentTalent()
+        if Supply.talent.known ~= was then
+            ns.Evaluate()
+            Restock.Refresh()
+            ns.RefreshConfig()
+        end
+    end)
+end
+
+-- Zeile für /br debug
+function Supply.ReagentTalentDebugLine()
+    Supply.HasReagentTalent()
+    local t = Supply.talent
+    if t.known then return ("reagent talent: yes (%s, %s)"):format(tostring(t.id), t.via) end
+    return "reagent talent: no"
+end
+
 -- GET_ITEM_INFO_RECEIVED: Name/Icon eines eigenen Items bzw. der Munition nachgeladen
 function Supply.OnItemInfo(id)
     if not (Supply.items[id] or id == Pet.SOUL_SHARD) then return false end
@@ -575,3 +692,5 @@ function Supply.OnItemInfo(id)
     if not State.ready then ns.RefreshConfig() end   -- Evaluate tut vor ready nichts
     return true
 end
+
+ns.HasReagentTalent = Supply.HasReagentTalent
