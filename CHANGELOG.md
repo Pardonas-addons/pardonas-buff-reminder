@@ -6,7 +6,7 @@ Features marked (beta) are experimental: on in beta versions, off by default in 
 
 ## Unreleased
 
-## 1.8.1-beta1 – 2026-12-17
+## 1.8.1 – 2026-12-22
 ### Added
 - Reagent Economy talent: while it is learned, reagent warnings, reagent restocking and the missing reagent icon are skipped automatically. Your thresholds stay saved for when you unlearn it.
 
