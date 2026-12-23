@@ -21,8 +21,8 @@ local ItemIcon = ns.ItemIcon
 -- aus Detect.lua
 local PrepareEntry = ns.PrepareEntry
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local cdb, adb
+ns.OnDB(function(_, newCdb, newAdb) cdb, adb = newCdb, newAdb end)
 
 ---------------------------------------------------------------------------
 -- Wunsch-Elixiere pro Charakter (Schalter expElixirs)
@@ -34,7 +34,7 @@ ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
 --   Erkennung: Item-Klasse Verbrauchsgut + Unterklasse Elixier (GetItemInfoInstant); Fläschchen
 --   bleiben beim Fläschchen-Eintrag.
 --   Buff: Zauber des Items (C_Item.GetItemSpell) per Spell-ID, sonst per Name; gelernte
---   Zuordnung in db.elixirSpells[itemID] = spellID (wie flaskSpells).
+--   Zuordnung in adb.elixirSpells[itemID] = spellID (wie flaskSpells).
 --   Eintrag: { key = "elixir_<id>", kind = "elixir", itemKind = "elixir", item = id, general = true }
 ---------------------------------------------------------------------------
 Elixir.entries = {}   -- Item-ID -> Eintrag
@@ -104,7 +104,7 @@ function Elixir.Seen(id)
     if not cdb then return end
     cdb.elixirsSeen[id] = true
     local spellID, name = Items.ItemSpell(id)
-    if spellID and db then db.elixirSpells[id] = spellID end
+    if spellID and adb then adb.elixirSpells[id] = spellID end
     local e = Elixir.Ensure(id)
     if e and spellID then Elixir.AddSpell(e, spellID, name) end
 end
@@ -114,7 +114,7 @@ function Elixir.Ensure(id)
     if not Elixir.ready then return nil end
     local e = Elixir.entries[id]
     if e then return e end
-    local spellID = db.elixirSpells[id]
+    local spellID = adb.elixirSpells[id]
     e = { key = "elixir_" .. id, general = true, kind = "elixir", itemKind = "elixir", item = id,
           ids = spellID and { spellID } or {} }
     PrepareEntry(e)
@@ -444,7 +444,7 @@ function Elixir.Precheck(e)
     if next(e.idSet) == nil and #e.names == 0 then
         local spellID, name = Items.ItemSpell(e.item)
         if not spellID then return false end   -- Buff noch unbekannt: lieber nicht warnen
-        db.elixirSpells[e.item] = spellID
+        adb.elixirSpells[e.item] = spellID
         Elixir.AddSpell(e, spellID, name)
     end
     return nil

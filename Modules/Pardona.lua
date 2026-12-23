@@ -110,15 +110,15 @@ function Cfg.PardonaMenu()
     }
 end
 
--- Erst nach ADDON_LOADED aufrufen (db muss geladen sein)
-local function RegisterPardona()
+-- Erst bei ADDON_LOADED aufrufen; adb = BuffReminderDB (accountweit; ns.SetDB folgt erst danach)
+local function RegisterPardona(adb)
     if not LP then return end
-    if type(db.pardona) ~= "table" then db.pardona = {} end
+    if type(adb.pardona) ~= "table" then adb.pardona = {} end
     LP:RegisterAddon(PARDONA_ID, {
         name    = L.TITLE,
         addon   = "PardonasBuffReminder",
         icon    = "Interface\\AddOns\\PardonasBuffReminder\\Textures\\Icon",
-        db      = db.pardona,
+        db      = adb.pardona,
         onClick = function() ToggleConfig() end,
         status  = PardonaStatus,
         -- Schnellaktionen im Pardona-Menü (nur Libs mit Menüeinträgen, MINOR >= 6)
@@ -126,10 +126,10 @@ local function RegisterPardona()
         -- einmalig: Position/Sichtbarkeit des früheren eigenen Minimap-Buttons übernehmen
         -- (die alten Felder minimapAngle/minimapHide bleiben in der DB stehen)
         migrate = function(pdb)
-            if db.minimapAngle == nil and db.minimapHide == nil then return end
+            if adb.minimapAngle == nil and adb.minimapHide == nil then return end
             pdb.minimap = {
-                hide  = db.minimapHide == true,
-                angle = type(db.minimapAngle) == "number" and db.minimapAngle % 360 or nil,
+                hide  = adb.minimapHide == true,
+                angle = type(adb.minimapAngle) == "number" and adb.minimapAngle % 360 or nil,
             }
         end,
     })

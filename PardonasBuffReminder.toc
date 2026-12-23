@@ -43,5 +43,6 @@ Modules\Ranks.lua
 Modules\Evaluate.lua
 Modules\Config.lua
 Modules\Pardona.lua
+Modules\Profiles.lua
 Modules\Demo.lua
 PardonasBuffReminder.lua

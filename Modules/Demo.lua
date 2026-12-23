@@ -42,15 +42,15 @@ local Evaluate = ns.Evaluate
 local ToggleConfig = ns.ToggleConfig
 local RefreshConfig = ns.RefreshConfig
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local db, cdb, adb
+ns.OnDB(function(newDb, newCdb, newAdb) db, cdb, adb = newDb, newCdb, newAdb end)
 
 ---------------------------------------------------------------------------
 -- Demo-Modus (versteckt): nur mit BuffReminderDB.demo == true gibt es /br demo, /br demo shot und
 -- /br demo play. Beispielzeilen für Bilder und Videos (CurseForge/Wago/Webseite), unabhängig von
 -- Klasse, Stufe und Taschen. Sie laufen über den normalen Anzeigeweg (ShowRows -> Demo.FillRow),
 -- aber ohne secure Aktion; Evaluate überschreibt die Anzeige nicht, solange Demo.active gilt.
--- Kein Eintrag in Hilfe, README, Einstellungen oder CHANGELOG; /br reset lässt db.demo stehen.
+-- Kein Eintrag in Hilfe, README, Einstellungen oder CHANGELOG; /br reset lässt adb.demo stehen.
 --   Demo.ROWS   : Motive; spell/item liefern Name und Icon (immer aus dem Client),
 --                 label = L-Schlüssel wie beim echten Eintrag (z. B. ARMOR); Spell-/Item-IDs aus
 --                 den Tabellen des Addons (CLASS_BUFFS, CAST_DATA, Conjure, Items, Tracking, Pet)
@@ -181,6 +181,7 @@ Demo.SCENES = {
     { id = "E10", name = "dropdown-demon", settings = "pet", dropdown = "demon", class = "WARLOCK" },
     { id = "E11", name = "dropdown-check-in", settings = "group", dropdown = "groupmode" },
     { id = "E12", name = "settings-ranks", settings = "ranks", scroll = "top" },
+    { id = "E13", name = "settings-profiles", settings = "profiles", scroll = "top" },
 }
 
 -- Szenen eines Laufs: nil = alle, "settings" = nur E-Szenen, sonst genau die Szene mit dieser ID
@@ -674,7 +675,7 @@ function Demo.Restore()
         if RefreshConfig then RefreshConfig() end
     end
     db.style, db.iconsOnly = sv.style, sv.iconsOnly
-    db.cfgTab = sv.cfgTab                    -- gemerkten Tab der Einstellungen wiederherstellen
+    adb.cfgTab = sv.cfgTab                    -- gemerkten Tab der Einstellungen wiederherstellen
     if State.config then Cfg.SelectTab(sv.cfgTab) end
     ApplyLayout()
     Display.ApplyStyle()
@@ -733,15 +734,15 @@ end
 function Demo.BeginRun(shots)
     Demo.run = { manual = false, shots = shots }
     local sv = { frames = {}, cvars = {}, style = db.style, iconsOnly = db.iconsOnly, uiShown = UIParent:IsShown(),
-        cfgTab = db.cfgTab }
+        cfgTab = adb.cfgTab }
     Demo.saved = sv
     sv.cvars.screenshotFormat = Demo.GetCVar("screenshotFormat")
     sv.cvars.screenshotQuality = Demo.GetCVar("screenshotQuality")
     if sv.cvars.screenshotFormat then Demo.SetCVar("screenshotFormat", "png") end
     if sv.cvars.screenshotQuality then Demo.SetCVar("screenshotQuality", "10") end
-    db.demoShots = { started = time(), shots = {} }
+    adb.demoShots = { started = time(), shots = {} }
     local _, sw, sh = Demo.PixelScale()
-    if sw then db.demoShots.screen = { w = sw, h = sh } end   -- physische Pixel (Prüfung im Skript)
+    if sw then adb.demoShots.screen = { w = sw, h = sh } end   -- physische Pixel (Prüfung im Skript)
     anchor:SetFrameStrata("HIGH")   -- Screenshot-Lauf wie bisher (Demo-Modus selbst: MEDIUM)
     if menu:IsShown() then menu:Hide() end
     Demo.ToWorld(anchor, true)
@@ -1046,7 +1047,7 @@ function Demo.Capture(i)
     Demo.WaitFor(function() return run.result ~= nil end, run.manual and 60 or 5, function()
         run.waiting = false
         if run.result then
-            local list = db.demoShots.shots
+            local list = adb.demoShots.shots
             list[#list + 1] = { n = #list + 1, id = s.id, name = s.name, t = time(), crop = run.crop }
         else
             Print(L.DEMO_SHOT_FAIL:format(s.id .. "-" .. s.name))
@@ -1067,7 +1068,7 @@ function Demo.OnScreenshot(ok)
 end
 
 function Demo.FinishRun()
-    local n = db.demoShots and #db.demoShots.shots or 0
+    local n = adb.demoShots and #adb.demoShots.shots or 0
     Demo.Stop(true)
     Print(L.DEMO_DONE:format(n))
 end

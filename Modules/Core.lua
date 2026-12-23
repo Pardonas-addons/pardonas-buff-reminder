@@ -1,5 +1,5 @@
 -- Pardona's Buff Reminder – Namensraum und Grundlagen: Modultabellen (an ns), Texte (L), dateiübergreifender
--- Zustand (State, db/cdb über ns.OnDB/ns.SetDB) und gemeinsame Helfer (Print, IsSecret, SpellName,
+-- Zustand (State, db/cdb/adb über ns.OnDB/ns.SetDB) und gemeinsame Helfer (Print, IsSecret, SpellName,
 -- SpellIcon, BuildKind, IsTestBuild, ExpOn, GroupFeatureOn, ChatWarn, LibPardona-Handle LP).
 -- Abhängigkeiten (beim Laden): -
 
@@ -29,6 +29,7 @@ local Ranks = {}     -- Warnung bei niedrigen Zauberrängen (experimentell)
 local Mute = {}      -- Alles stummschalten, Ruhe in Rastgebieten (experimentell)
 local Usable = {}    -- Zeilen, deren Zauber gerade nicht wirkbar ist (experimentell)
 local Custom = {}    -- eigene Buffs pro Charakter: per Item oder Zauber-ID/Name (experimentell)
+local Profiles = {}  -- Einstellungs-Profile über LibPardona (ab 1.3.0)
 
 ---------------------------------------------------------------------------
 -- Texte
@@ -47,21 +48,22 @@ ns.Locales.Activate(ns.Locales.Client())   -- jetzt sind alle Sprachdateien gela
 --             einer gemeinsamen Tabelle (nicht als kopierte locals), damit jede Zuweisung in allen
 --             Dateien sichtbar ist: ready, unlocked, warnCount, classEntries, reagentLines,
 --             flaskEntry, foodEntry, layoutPending, config.
---   db, cdb : SavedVariables (BuffReminderDB / BuffReminderCharDB). ns.SetDB setzt sie bei
---             ADDON_LOADED; jede Datei, die sie braucht, hält eigene locals und meldet sich mit
---             ns.OnDB(function(newDb, newCdb) ... end) an (Aufruf in Ladereihenfolge).
+--   db, cdb, adb : aktives Profil / BuffReminderCharDB / BuffReminderDB (accountweit). Ohne Profile
+--             (ältere LibPardona) ist db = adb. ns.SetDB setzt sie bei ADDON_LOADED und nach jedem
+--             Profilwechsel (Profiles.lua); jede Datei, die sie braucht, hält eigene locals und meldet
+--             sich mit ns.OnDB(function(newDb, newCdb, newAdb) ... end) an (Aufruf in Ladereihenfolge).
 ---------------------------------------------------------------------------
 local State = {}
 local dbListeners = {}
 function ns.OnDB(fn) dbListeners[#dbListeners + 1] = fn end
-function ns.SetDB(newDb, newCdb)
-    for _, fn in ipairs(dbListeners) do fn(newDb, newCdb) end
+function ns.SetDB(newDb, newCdb, newAdb)
+    for _, fn in ipairs(dbListeners) do fn(newDb, newCdb, newAdb) end
 end
 
 ---------------------------------------------------------------------------
 -- Zustand
 ---------------------------------------------------------------------------
-local db                      -- account; gesetzt über ns.SetDB (cdb braucht Core nicht)
+local db                      -- aktives Profil; gesetzt über ns.SetDB (cdb braucht Core nicht)
 ns.OnDB(function(newDb) db = newDb end)
 local entries = {}            -- aktive Liste (Klasse + allgemein)
 State.classEntries = {}       -- Klassen-Einträge (CLASS_BUFFS der eigenen Klasse, bei PLAYER_LOGIN gesetzt)
@@ -169,7 +171,7 @@ Cfg.OFF_EXP = {
     expQuietRested = true,
 }
 
--- Schalter (account-weit): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
+-- Schalter (im Profil): nil = nicht vom Nutzer gesetzt → freigegebene an, Cfg.OFF_EXP aus,
 -- übrige experimentelle (nur noch expUsable) in Test-Builds an,
 -- in Release-Versionen aus. /br debug zeigt den Wert von ExpOn, also den wirksamen Zustand.
 local function ExpOn(key)
@@ -232,6 +234,7 @@ ns.Ranks = Ranks
 ns.Mute = Mute
 ns.Usable = Usable
 ns.Custom = Custom
+ns.Profiles = Profiles
 ns.entries = entries
 ns.reagentEntries = reagentEntries
 ns.knownCache = knownCache

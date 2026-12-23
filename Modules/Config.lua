@@ -58,8 +58,8 @@ local menu = ns.menu
 local StartTest = ns.StartTest
 local Evaluate = ns.Evaluate
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local db, cdb, adb
+ns.OnDB(function(newDb, newCdb, newAdb) db, cdb, adb = newDb, newCdb, newAdb end)
 local RefreshConfig          -- forward (function RefreshConfig unten)
 
 ---------------------------------------------------------------------------
@@ -690,15 +690,17 @@ end
 ---------------------------------------------------------------------------
 -- Einstellungsseite mit Tabs: Tab-Leiste oben, je Tab eine eigene Scrollfläche.
 --   Cfg.TAB_ORDER: { Key, Text-Schlüssel }; "group" nur bei Klassen mit Gruppenbuffs; "pet" wird
---   immer gebaut, ist aber nur für Jäger/Hexenmeister und im Demo-Modus sichtbar (Cfg.TabShown)
+--   immer gebaut, ist aber nur für Jäger/Hexenmeister und im Demo-Modus sichtbar (Cfg.TabShown);
+--   "profiles" nur mit Profilen (LibPardona >= 1.3.0)
 --   Cfg.tabs[key] = { key, button, scroll, content }; Cfg.tabList in Reihenfolge
---   db.cfgTab: zuletzt gewählter Tab (beim Öffnen wieder gezeigt)
+--   adb.cfgTab (accountweit): zuletzt gewählter Tab (beim Öffnen wieder gezeigt)
 -- Tab-Vorlage: erste, die der Client kennt (Cfg.TAB_TEMPLATES, per pcall); sonst normale Knöpfe
 -- (gewählter Tab = gesperrt). Funktion und Speicherung der Einstellungen sind unabhängig davon.
 ---------------------------------------------------------------------------
 Cfg.TAB_ORDER = {
     { "display", "TAB_DISPLAY" }, { "class", "TAB_CLASS" }, { "pet", "TAB_PET" }, { "other", "TAB_OTHER" },
     { "ranks", "TAB_RANKS" }, { "supplies", "TAB_SUPPLIES" }, { "group", "TAB_GROUP" },
+    { "profiles", "TAB_PROFILES" },
 }
 
 -- Tab sichtbar? Reiter "Tier" nur für Jäger/Hexenmeister, im Demo-Modus/Screenshot-Lauf immer
@@ -738,13 +740,13 @@ function Cfg.UpdateTabs()
         end
     end
     Cfg.FitTabs()
-    Cfg.SelectTab(db.cfgTab)
+    Cfg.SelectTab(adb.cfgTab)
 end
 
 -- Gibt es den Tab-Key (Cfg.TAB_ORDER)? Ungültige gemerkte Werte setzt ADDON_LOADED auf "display"
 function Cfg.ValidTab(key)
     for _, t in ipairs(Cfg.TAB_ORDER) do
-        if t[1] == key then return true end
+        if t[1] == key then return key ~= "profiles" or ns.Profiles.On() end
     end
     return false
 end
@@ -936,7 +938,7 @@ end
 function Cfg.SelectTab(key)
     if not Cfg.tabs[key] or not Cfg.TabShown(key) then key = Cfg.tabList[1] and Cfg.tabList[1].key end
     if not key then return end
-    db.cfgTab = key
+    adb.cfgTab = key
     local real = Cfg.tabTemplate ~= "UIPanelButtonTemplate"
     for _, t in ipairs(Cfg.ShownTabs()) do
         local on = t.key == key
@@ -1716,7 +1718,7 @@ function Cfg.BuildSuppliesTab()
         Restock.Refresh()
         RefreshConfig()
     end)
-    -- Auch oberhalb der Mindestmenge auffüllen (account-weit, Standard aus): angeboten wird dann
+    -- Auch oberhalb der Mindestmenge auffüllen (im Profil, Standard aus): angeboten wird dann
     -- alles unter "Auffüllen auf" statt nur unter Min.
     config.restockAboveCB = Cfg.MakeCheck(f, L.RESTOCK_ABOVE, 64, -48, function(self)
         db.restockAbove = self:GetChecked() and true or false
@@ -1967,6 +1969,30 @@ function Cfg.BuildGroupTab(hasBlessings)
     Cfg.FinishTab(p, y)
 end
 
+-- Tab "Profile" (nur mit LibPardona >= 1.3.0): Profil-Bereich der Lib über die volle Breite des Tabs,
+-- darunter der Hinweis, was im Profil liegt und was beim Charakter bleibt
+function Cfg.BuildProfilesTab()
+    local p = Cfg.NewTab("profiles", "TAB_PROFILES")
+    local holder = CreateFrame("Frame", nil, p)
+    holder:SetPoint("TOPLEFT", 16, -8)
+    holder:SetPoint("TOPRIGHT", 0, -8)
+    local panel = LP:CreateProfilePanel(PARDONA_ID, holder)
+    holder:SetHeight(panel:GetHeight())
+    local y = -8 - panel:GetHeight() - 10
+    local note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", 16, y)
+    note:SetPoint("TOPRIGHT", 0, y)
+    note:SetJustifyH("LEFT")
+    note:SetWordWrap(true)
+    note:SetText(L.PROFILES_NOTE)
+    Cfg.FinishTab(p, y - 80)   -- Hinweis: mehrere Zeilen, je nach Sprache und Breite
+    -- Inhalt so breit wie die Scrollfläche (mindestens Cfg.WIDTH)
+    local scroll = Cfg.tabs.profiles.scroll
+    local function fit() p:SetWidth(math.max(Cfg.WIDTH, scroll:GetWidth() or 0)) end
+    scroll:HookScript("OnSizeChanged", fit)
+    fit()
+end
+
 local function BuildConfig()
     if Cfg.configCanvas then
         config = CreateFrame("Frame", "BuffReminderConfig", Cfg.configCanvas)
@@ -2019,6 +2045,7 @@ local function BuildConfig()
         if e.groupByVariant then hasBlessings = true end
     end
     if hasGroup then Cfg.BuildGroupTab(hasBlessings) end
+    if ns.Profiles.On() then Cfg.BuildProfilesTab() end
 
     Cfg.LayoutClassRows()
     -- Tab-Breiten an die Seitenbreite anpassen (auch nach dem OnShow der Tab-Vorlagen)

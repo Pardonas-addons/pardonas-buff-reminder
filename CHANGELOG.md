@@ -6,6 +6,13 @@ Features marked (beta) are experimental: on in beta versions, off by default in 
 
 ## Unreleased
 
+## 1.9.0-beta1 – 2026-12-23
+### Added
+- Profiles: a new Profiles tab to switch, create, copy, delete and reset settings profiles. All characters start on "Default", so nothing changes after the update. A profile holds the display, sound, group and other general settings and the beta switches; class buffs, supplies, favorites and other character settings stay with each character.
+- /br profile lists your profiles or switches to one, handy for macros
+### Changed
+- /br reset now resets the current profile and the settings of this character
+
 ## 1.8.1 – 2026-12-22
 ### Added
 - Reagent Economy talent: while it is learned, reagent warnings, reagent restocking and the missing reagent icon are skipped automatically. Your thresholds stay saved for when you unlearn it.

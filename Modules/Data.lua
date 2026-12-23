@@ -589,7 +589,7 @@ local DEFAULTS = {
     groupCheck   = true,       -- Gruppen-Buffs bei Party-/Raid-Mitgliedern prüfen
     groupMode    = "always",   -- "always" | "instance" (Dungeon & Raid) | "raid"
     groupMinPlayers = 2,       -- Linksklick: Gruppenversion ab so vielen Spielern ohne Buff (1-5)
-    cfgTab       = "display",  -- zuletzt gewählter Tab der Einstellungen (Cfg.TAB_ORDER)
+    cfgTab       = "display",  -- zuletzt gewählter Tab (Cfg.TAB_ORDER); accountweit, nicht im Profil
     clickCast    = true,   -- Linksklick auf Erinnerung zaubert den Buff
     style        = "pardona",   -- Stil von Warnanzeige und Menü (STYLES)
     iconsOnly    = false,       -- nur bei Stil "compact": nur Icons zeigen
@@ -603,6 +603,18 @@ local DEFAULTS = {
     bgTracking = false,         -- Schlachtfeld/Arena: Verfolgungs-Zeilen zeigen (nil zählt als aus)
     bgConsumables = false,      -- Schlachtfeld/Arena: Essen/Elixiere/Rollen zeigen (nil zählt als aus)
 }
+
+-- Standardwerte eines Profils: DEFAULTS ohne cfgTab (bleibt accountweit in BuffReminderDB)
+local PROFILE_DEFAULTS = {}
+for k, v in pairs(DEFAULTS) do
+    if k ~= "cfgTab" then PROFILE_DEFAULTS[k] = type(v) == "table" and { unpack(v) } or v end
+end
+
+-- Gehört der Schlüssel ins Profil? Alles aus PROFILE_DEFAULTS und die Schalter "exp…" (diese haben
+-- keinen Standardwert: nil = nicht gesetzt, siehe ExpOn)
+local function IsProfileKey(key)
+    return PROFILE_DEFAULTS[key] ~= nil or (type(key) == "string" and key:sub(1, 3) == "exp")
+end
 
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -618,4 +630,6 @@ ns.MANA_CLASSES = MANA_CLASSES
 ns.RANK_INFO = RANK_INFO
 ns.Sound = Sound
 ns.DEFAULTS = DEFAULTS
+ns.PROFILE_DEFAULTS = PROFILE_DEFAULTS
+ns.IsProfileKey = IsProfileKey
 ns.FALLBACK_ICON = FALLBACK_ICON

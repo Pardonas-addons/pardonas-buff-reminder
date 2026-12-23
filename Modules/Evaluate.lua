@@ -45,8 +45,8 @@ local ApplyLayout = ns.ApplyLayout
 -- aus Keybind.lua
 local PlayAlertSound = ns.PlayAlertSound
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db
-ns.OnDB(function(newDb) db = newDb end)
+local db, adb
+ns.OnDB(function(newDb, _, newAdb) db, adb = newDb, newAdb end)
 -- nur in dieser Datei
 local testUntil = 0          -- Test-Erinnerung bis GetTime() (StartTest)
 local Evaluate               -- forward (function Evaluate unten)
@@ -101,7 +101,7 @@ function Evaluate()
             -- Icons der allgemeinen Buffs aus dem Spiel merken (account-weit)
             for _, e in ipairs(GENERAL_BUFFS) do
                 local a = FindAura(e, scan)
-                if a and a.icon then db.iconCache[e.key] = a.icon end
+                if a and a.icon then adb.iconCache[e.key] = a.icon end
             end
         end
         local instOk = (not db.instanceOnly) or InGroupInstance()

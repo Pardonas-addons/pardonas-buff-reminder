@@ -33,6 +33,7 @@ local Ranks = ns.Ranks
 local Mute = ns.Mute
 local Restock = ns.Restock
 local Usable = ns.Usable
+local Profiles = ns.Profiles
 local entries = ns.entries
 local reagentEntries = ns.reagentEntries
 local knownCache = ns.knownCache
@@ -40,6 +41,8 @@ local missing = ns.missing
 local missingSince = ns.missingSince
 local Print = ns.Print
 local IsSecret = ns.IsSecret
+local LP = ns.LP
+local PARDONA_ID = ns.PARDONA_ID
 local RefreshPardonaStatus = ns.RefreshPardonaStatus
 local PrintVersionNotice = ns.PrintVersionNotice
 local GroupFeatureOn = ns.GroupFeatureOn
@@ -50,6 +53,7 @@ local GENERAL_BUFFS = ns.GENERAL_BUFFS
 local REAGENT_SPELLS = ns.REAGENT_SPELLS
 local GROUP_BUFFS = ns.GROUP_BUFFS
 local DEFAULTS = ns.DEFAULTS
+local IsProfileKey = ns.IsProfileKey
 -- aus Items.lua
 local ItemName = ns.ItemName
 local CountKeys = ns.CountKeys
@@ -77,8 +81,8 @@ local RegisterPardona = ns.RegisterPardona
 local RegisterPardonaSettings = ns.RegisterPardonaSettings
 local TogglePardonaMinimap = ns.TogglePardonaMinimap
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local db, cdb, adb
+ns.OnDB(function(newDb, newCdb, newAdb) db, cdb, adb = newDb, newCdb, newAdb end)
 
 
 ---------------------------------------------------------------------------
@@ -154,8 +158,14 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         if arg1 ~= ADDON_NAME then return end
         BuffReminderDB = BuffReminderDB or {}
         BuffReminderCharDB = BuffReminderCharDB or {}
-        ns.SetDB(BuffReminderDB, BuffReminderCharDB)   -- setzt db/cdb in allen Dateien
-        ApplyDefaults(db, DEFAULTS)
+        -- versteckter Sprach-Schalter (nicht in Hilfe/README/Einstellungen; /br reset lässt ihn stehen):
+        -- /run BuffReminderDB.locale = "frFR" + /reload; nil = Client-Sprache
+        ns.Locales.Activate(BuffReminderDB.locale)
+        RegisterPardona(BuffReminderDB)           -- erst jetzt: SavedVariables sind geladen
+        local profile = Profiles.Register(BuffReminderDB)   -- nil: LibPardona ohne Profile
+        -- setzt db (Profil) / cdb / adb in allen Dateien; ohne Profile ist db = adb
+        ns.SetDB(profile or BuffReminderDB, BuffReminderCharDB, BuffReminderDB)
+        if not profile then ApplyDefaults(db, DEFAULTS) end   -- Profil: füllt die Lib auf
         cdb.buffs = cdb.buffs or {}
         cdb.lastVariant = cdb.lastVariant or {}   -- Eintrag-Key -> zuletzt genutzte Variante
         cdb.reagents = cdb.reagents or {}         -- Reagenz-Item-ID -> Warnschwelle (0 = aus)
@@ -170,21 +180,18 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         ns.Custom.OnLoad()                        -- cdb.customBuffs: eigene Buffs (anlegen, prüfen)
         Mute.OnLoad()                             -- cdb.muteAllUntil: abgelaufen verwerfen, sonst Ende-Timer
         Tracking.Migrate()                        -- frühere Einzelwahl -> cdb.trackSet
-        if not Style.STYLES[db.style] then db.style = DEFAULTS.style end
+        Profiles.CheckStyle(db)                   -- unbekannter Stil: Standard
         -- cdb.lastFlask: Item-ID des zuletzt benutzten Fläschchens (nil = keins)
-        db.iconCache = db.iconCache or {}         -- allgemeiner Buff -> zuletzt gesehenes Aura-Icon
-        db.flaskSpells = db.flaskSpells or {}     -- gelernte Spell-IDs von Fläschchen-Effekten
-        db.elixirSpells = db.elixirSpells or {}   -- Elixier-Item-ID -> Spell-ID des Buffs (gelernt)
+        adb.iconCache = adb.iconCache or {}       -- allgemeiner Buff -> zuletzt gesehenes Aura-Icon
+        adb.flaskSpells = adb.flaskSpells or {}   -- gelernte Spell-IDs von Fläschchen-Effekten
+        adb.elixirSpells = adb.elixirSpells or {} -- Elixier-Item-ID -> Spell-ID des Buffs (gelernt)
         cdb.elixirsSeen = cdb.elixirsSeen or {}   -- Elixier-Item-ID -> true: schon in den Taschen gewesen
         cdb.elixirsWanted = cdb.elixirsWanted or {}   -- Elixier-Item-ID -> true: gewünscht (Warnung)
         cdb.scrolls = cdb.scrolls or {}           -- Rollen-Art -> true/false (ausdrücklich), nil = Klassenvorgabe
         Scroll.MigrateOff()                       -- altes cdb.scrollsOff übernehmen und entfernen
-        if not Cfg.ValidTab(db.cfgTab) then db.cfgTab = "display" end   -- gemerkter Tab ungültig
-        -- versteckter Sprach-Schalter (nicht in Hilfe/README/Einstellungen; /br reset lässt ihn stehen):
-        -- /run BuffReminderDB.locale = "frFR" + /reload; nil = Client-Sprache
-        ns.Locales.Activate(db.locale)
+        if not Cfg.ValidTab(adb.cfgTab) then adb.cfgTab = "display" end   -- gemerkter Tab ungültig
         Keybind.SetNames(); Menu.SetTexts()       -- beim Laden gesetzte Texte in der aktiven Sprache
-        RegisterPardona()                         -- erst jetzt: SavedVariables sind geladen
+        RefreshPardonaStatus()                    -- Anmeldung lief vor ns.SetDB: Kurzstatus nachziehen
         self:UnregisterEvent("ADDON_LOADED")
         return
     end
@@ -226,7 +233,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
             if e.itemKind == "flask" then State.flaskEntry = e end
             if e.itemKind == "food" then State.foodEntry = e end
         end
-        for id in pairs(db.flaskSpells) do State.flaskEntry.idSet[id] = true end
+        for id in pairs(adb.flaskSpells) do State.flaskEntry.idSet[id] = true end
         Items.BuildFoodScores(class)
         Items.UpdateXP()            -- zählt Erfahrung? (XP-Essen bevorzugen / Abzeichen)
         Eat.ResolveAllEatSpells()   -- Ess-Auren aller FOOD-Items (fehlende werden nachgeladen)
@@ -269,6 +276,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         Restock.RegisterEvents(self, SafeRegisterEvent)  -- Auffüllen: Händlerliste, Gold
         Usable.RegisterEvents(SafeRegisterEvent)         -- nicht wirkbar: eigener Frame (Mana, Abklingzeit)
         ns.Custom.RegisterEvents(SafeRegisterEvent)      -- eigene Buffs: Abklingzeit-Ende (eigener Frame)
+        Profiles.loggedIn = true   -- ab jetzt wendet ein Profilwechsel alles sofort an
         -- 1-s-Ticker: Prüfung; danach Abklingzeit-Text der nicht wirkbaren Zeilen (auch im Kampf)
         C_Timer.NewTicker(1, function() Evaluate(); Usable.Tick() end)
         return
@@ -417,6 +425,7 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
         -- nach dem Kampf: Gruppe sofort neu prüfen, Zeilen/Attribute nachziehen
         if Demo.restorePending then Demo.Restore() end
         if GroupFeatureOn() then Group.groupDirty = true end
+        Profiles.OnCombatEnd()   -- aufgeschobenen Profilwechsel anwenden
         Ranks.OnCombatEnd()   -- im Kampf gewirkte niedrige Zauberränge jetzt anzeigen
         Evaluate()
         Keybind.Update()   -- Taste neu belegen (Einmal-Sperre aus dem Kampf aufheben)
@@ -534,9 +543,10 @@ SlashCmdList.BUFFREMINDER = function(msg)
         dprint(Variant.DebugLine())   -- Siegel-Wort und Zusatz-Siegel aus dem Zauberbuch
         for _, line in ipairs(ns.Custom.DebugLines()) do dprint(line) end
         dprint(("locale: %s (client %s, override %s)"):format(ns.Locales.active, ns.Locales.Client(),
-            tostring(db.locale)))
+            tostring(adb.locale)))
+        dprint(Profiles.DebugLine())
         for _, line in ipairs(Cfg.LibDiagLines()) do dprint(line) end
-        db.lastDebug = log
+        adb.lastDebug = log
     elseif cmd == "auras" then
         Print(L.AURAS_HEAD)
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -560,29 +570,42 @@ SlashCmdList.BUFFREMINDER = function(msg)
         ns.Custom.Command(msg)   -- /br buff add|list|remove (Eigene Buffs)
     elseif cmd == "item" then
         Supply.Command(msg)      -- /br item add|list|remove (Eigene Items)
-    elseif cmd == "demo" and db.demo == true then
+    elseif cmd == "profile" then
+        Profiles.Command(msg)    -- /br profile [list | <Name>]
+    elseif cmd == "demo" and adb.demo == true then
         Demo.Command((msg or ""):lower():match("^%s*%S+%s+(%S+)%s*(%S*)"))
     elseif cmd == "reset" then
         if InCombatLockdown() then Print(L.COMBAT); return end
-        for k in pairs(DEFAULTS) do db[k] = nil end
-        -- Schalter: wieder Vorgabe (freigegebene an, experimentelle Build-abhängig)
-        db.expGroup, db.expReagents, db.expExpiry, db.expConsumables, db.expWeaponItems = nil, nil, nil, nil, nil
-        db.expVariantMenu, db.expBlessings, db.expTracking = nil, nil, nil
-        db.expElixirs, db.expScrolls, db.expPet, db.expRestock, db.expRanks = nil, nil, nil, nil, nil
-        db.expMuteAll, db.expQuietRested, db.expUsable, db.expCustomBuffs = nil, nil, nil, nil
+        if Profiles.On() then
+            local ok, err = Profiles.CanChange("reset")   -- Demo läuft: nichts zurücksetzen
+            if not ok then Print(err); return end
+        end
+        -- Charakterdaten zuerst: das Zurücksetzen des Profils wertet danach schon alles neu aus
         cdb.trackSet = nil                        -- Verfolgungen wieder Vorgabe
         cdb.petUnhappyOnly, cdb.petNoFoodWarn, cdb.demon = nil, nil, nil   -- Tier: Vorgaben
         cdb.ammoMin, cdb.shardMin, cdb.petFoodMin = nil, nil, nil   -- Vorräte: Standard-Mindestmengen
         wipe(cdb.supplyCritical)                  -- Vorräte: kritische Grenzen wieder Standard
         wipe(cdb.supplyRefill)                    -- Vorräte: Zielmengen "Auffüllen auf" wieder Standard
-        RefreshKnown()
-        ApplyDefaults(db, DEFAULTS)
         wipe(cdb.buffs)
         wipe(cdb.reagents)
         wipe(cdb.scrolls)                         -- Rollen-Arten wieder nach Klassenvorgabe
-        ApplyLayout(); Display.ApplyStyle(); Print(L.RESET); Evaluate()
+        if Profiles.On() then
+            -- nur das aktuelle Profil; angewendet in Profiles.OnChange. Accountweites (adb) bleibt
+            local ok, err = LP:ResetProfile(PARDONA_ID)
+            if not ok then Print(err); return end
+        else
+            -- Einstellungen und Schalter (exp…: nil = wieder Vorgabe) in BuffReminderDB
+            for k in pairs(DEFAULTS) do db[k] = nil end
+            for k in pairs(db) do
+                if IsProfileKey(k) then db[k] = nil end
+            end
+            ApplyDefaults(db, DEFAULTS)
+            RefreshKnown()
+            ApplyLayout(); Display.ApplyStyle(); Evaluate()
+        end
+        Print(L.RESET)
     else
-        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_MUTE", "HELP_UNMUTE", "HELP_AURAS", "HELP_BUFF", "HELP_ITEM", "HELP_RESET" }) do
+        for _, k in ipairs({ "HELP_OPEN", "HELP_TEST", "HELP_MOVE", "HELP_LOCK", "HELP_MINIMAP", "HELP_MUTE", "HELP_UNMUTE", "HELP_AURAS", "HELP_BUFF", "HELP_ITEM", "HELP_PROFILE", "HELP_RESET" }) do
             Print(L[k])
         end
     end

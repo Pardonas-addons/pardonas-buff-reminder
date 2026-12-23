@@ -18,8 +18,8 @@ local SpellName = ns.SpellName
 -- aus Data.lua
 local REAGENT_INFO = ns.REAGENT_INFO
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local cdb, adb
+ns.OnDB(function(_, newCdb, newAdb) cdb, adb = newCdb, newAdb end)
 
 ---------------------------------------------------------------------------
 -- Items (Reagenzien)
@@ -389,7 +389,7 @@ function Items.LearnFlaskSpell(item)
     if not ok or type(spellID) ~= "number" or IsSecret(spellID) then return end
     Items.flaskBySpell[spellID] = item
     if State.flaskEntry then State.flaskEntry.idSet[spellID] = true end
-    if db then db.flaskSpells[spellID] = true end
+    if adb then adb.flaskSpells[spellID] = true end
 end
 
 -- Taschen 0..NUM_BAG_SLOTS durchgehen (ohne Bank)

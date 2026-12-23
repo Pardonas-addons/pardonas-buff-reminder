@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     The hidden demo mode of Pardona's Buff Reminder takes a series of screenshots from a scene
-    list with fixed IDs (S02, C04, E09 ...) and records their order, IDs, names and crop
+    list with fixed IDs (S02, C04, E13 ...) and records their order, IDs, names and crop
     rectangles in the SavedVariables (BuffReminderDB.demoShots). This script reads that list,
     takes the screenshot files (WoWScrnShot_*.png) written since the run started, in
     chronological order, and writes copies into the output folder:

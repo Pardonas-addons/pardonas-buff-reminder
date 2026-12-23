@@ -36,8 +36,8 @@ local ItemIcon = ns.ItemIcon
 local ItemCount = ns.ItemCount
 local ReagentThreshold = ns.ReagentThreshold
 -- SavedVariables, aktuell gehalten über ns.OnDB (Core.lua)
-local db, cdb
-ns.OnDB(function(newDb, newCdb) db, cdb = newDb, newCdb end)
+local db, cdb, adb
+ns.OnDB(function(newDb, newCdb, newAdb) db, cdb, adb = newDb, newCdb, newAdb end)
 
 local function EntryLabel(e)
     if e.demoLabel then return e.demoLabel end   -- Demo-Modus: Name aus dem Client (Demo.Entry)
@@ -80,7 +80,7 @@ local function EntryIcon(e)
     if e.general then
         -- a) zuletzt im Spiel gesehenes Aura-Icon, b) Spell-Textur der ersten ID,
         -- c) fest eingetragenes Icon, d) Fallback
-        local cached = db and db.iconCache and db.iconCache[e.key]
+        local cached = adb and adb.iconCache and adb.iconCache[e.key]
         if cached then return cached end
         local id = (e.ids or {})[1]
         local tex = id and SpellIcon(id)
