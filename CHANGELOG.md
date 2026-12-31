@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Fixed
+- Food, flasks, elixirs, scrolls and weapon items (oils, stones, poisons) in the reagent bag slot are found, e.g. wizard oil in an Enchanting bag
 
 ## 1.9.0-beta1 – 2026-12-23
 ### Added
