@@ -208,6 +208,10 @@ function RefreshConfig()
         local t = Conjure.Threshold()
         Cfg.SyncSlider(config.conjureSlider, t, t > 0 and L.CONJURE_THRESHOLD:format(t) or L.CONJURE_OFF, expCons)
     end
+    if config.gemEachCB then
+        config.gemEachCB:SetChecked(db.gemEach ~= false)
+        Cfg.SetCheckEnabled(config.gemEachCB, expCons)
+    end
     config.expWeaponCB:SetChecked(ExpOn("expWeaponItems"))
     config.expVariantCB:SetChecked(ExpOn("expVariantMenu"))
     config.expTrackCB:SetChecked(ExpOn("expTracking"))
@@ -281,6 +285,15 @@ function Cfg.LayoutClassRows()
             if show then
                 Cfg.PlaceEntryRow(w, y)
                 y = y - 26
+            end
+            if w.sub then   -- Detail-Häkchen unter der Zeile (Manasteine)
+                w.sub:SetShown(show)
+                w.sub.label:SetShown(show)
+                if show then
+                    w.sub:ClearAllPoints()
+                    w.sub:SetPoint("TOPLEFT", 44, y)
+                    y = y - 26
+                end
             end
         end
     end
@@ -1215,7 +1228,18 @@ function Cfg.BuildClassTab()
     end
     Cfg.classTop = y
     for _, e in ipairs(State.classEntries) do
-        Cfg.MakeEntryRow(p, e, y).classRow = true
+        local w = Cfg.MakeEntryRow(p, e, y)
+        w.classRow = true
+        if e.kind == "conjure" and e.conj.mode == "each" then
+            -- Manasteine: jeden erlernten Rang prüfen (aus: ein beliebiger genügt)
+            config.gemEachCB = Cfg.MakeCheck(p, L.CONJURE_GEM_EACH, 44, y, function(self)
+                db.gemEach = self:GetChecked() and true or false
+                NoteDeferred()
+                Evaluate()
+                RefreshConfig()
+            end)
+            w.sub = config.gemEachCB
+        end
     end
     local b = CreateFrame("Frame", nil, p)
     config.below = b
