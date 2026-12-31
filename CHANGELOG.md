@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Added
+- Weapon enhancements: with a fishing pole equipped, the reminder asks for a fishing lure and applies it by click instead of offering oils
 
 ## 1.9.0-beta1 – 2026-12-23
 ### Added

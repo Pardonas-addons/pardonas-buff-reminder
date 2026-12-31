@@ -370,13 +370,14 @@ Items.FLASK_IDS = { [13506] = true, [13510] = true, [13511] = true, [13512] = tr
 --   Gruppen je Liste in aufsteigender Stufe (höchste Stufe = letzter Index wird bevorzugt);
 --   WEAPON_SPECIAL: nur gegen Untote (geweiht/gesegnet) -> niedrigste Stufe der Gruppe
 --   Wetzsteine nur für Klingenwaffen, Gewichtssteine nur für stumpfe Waffen, Öle/Gifte für alle;
---   Faustwaffen und unbekannte Unterklassen: nur Öle (bzw. Gifte)
+--   Faustwaffen und unbekannte Unterklassen: nur Öle (bzw. Gifte); Angelruten: nur Köder (lure)
 ---------------------------------------------------------------------------
 Items.WEAPON_ITEMS = {
     sharpen = { 2862, 2863, 2871, 7964, 12404, 18262, 23528, 23529, 23122 },
     weight  = { 3239, 3240, 3241, 7965, 12643, 28420, 28421 },
     wizard  = { 20744, 20746, 20750, 20749, 22522, 23123 },
     mana    = { 20745, 20747, 20748, 22521 },
+    lure    = { 6529, 6811, 6530, 7307, 6532, 6533 },
 }
 Items.POISON_ITEMS = {
     instant   = { 6947, 6949, 6950, 8926, 8927, 8928, 21927 },
@@ -399,6 +400,7 @@ Items.POISON_ORDER = { "instant", "deadly", "wound", "crippling", "mind" }
 -- Waffen-Unterklassen (Item-Klasse 2)
 Items.BLADE_SUB = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true }
 Items.BLUNT_SUB = { [4] = true, [5] = true, [10] = true }
+Items.POLE_SUB = 20   -- Angelrute
 
 -- Item-ID -> { group, tier, poison = bool }
 Items.weaponInfo = {}

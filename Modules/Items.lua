@@ -498,9 +498,19 @@ function Items.WeaponSubclass(slot)
     return subID
 end
 
+-- Köder benutzbar (Angelfertigkeit hoch genug)? Nicht lesbar zählt als benutzbar
+function Items.LureUsable(id)
+    if not (C_Item and C_Item.IsUsableItem) then return true end
+    local ok, usable = pcall(C_Item.IsUsableItem, id)
+    return not ok or IsSecret(usable) or usable ~= false
+end
+
 -- passt das Item zur Waffe? (Wetzstein: Klinge, Gewichtsstein: stumpf, Elementar/Geweiht:
 -- Klinge oder stumpf, Öle/Gifte: alle; Faustwaffen/unbekannt: keine Steine)
 function Items.WeaponFits(id, group, sub)
+    -- Angelrute: nur Köder; Köder nur für Angelruten
+    if (sub == Items.POLE_SUB) ~= (group == "lure") then return false end
+    if group == "lure" then return Items.LureUsable(id) end
     if Items.ANY_MELEE_STONE[id] then
         return sub ~= nil and (Items.BLADE_SUB[sub] == true or Items.BLUNT_SUB[sub] == true)
     end
