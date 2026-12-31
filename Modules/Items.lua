@@ -392,12 +392,12 @@ function Items.LearnFlaskSpell(item)
     if adb then adb.flaskSpells[spellID] = true end
 end
 
--- Taschen 0..NUM_BAG_SLOTS durchgehen (ohne Bank)
+-- Alle angelegten Taschen durchgehen (mit Reagenzientasche, ohne Bank)
 function Items.ScanBags()
     if not (C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemInfo) then return end
     wipe(Items.bagCounts)
     Pet.foodDirty = true   -- Tierfutter beim nächsten Zugriff neu scannen
-    for bag = 0, NUM_BAG_SLOTS or 4 do
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
         local okN, slots = pcall(C_Container.GetContainerNumSlots, bag)
         if okN and type(slots) == "number" and not IsSecret(slots) then
             for slot = 1, slots do
