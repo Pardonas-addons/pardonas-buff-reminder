@@ -48,6 +48,7 @@ local function EntryLabel(e)
     if e.kind == "supply" then return Supply.Label(e) end
     if e.kind == "rank" then return Ranks.Label(e) end
     if e.kind == "custom" then return Custom.Label(e) end
+    if e.weaponItems and Items.WeaponSubclass(Items.WeaponSlot(e)) == Items.POLE_SUB then return L.WEAPON_LURE end
     if e.label then   -- Variantengruppen: Grundwort + bekannte Varianten (Variant.GroupLabel)
         return e.variantClass and Variant.GroupLabel(e.variantClass, e.key, e.label) or L[e.label]
     end
