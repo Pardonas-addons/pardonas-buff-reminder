@@ -26,6 +26,7 @@ local Conjure = ns.Conjure
 --               nur für Name und Icon der Zeile (Namen immer per C_Item)
 --   items     : alle Items, die gezählt werden (nur Taschen)
 --   mode      : "sum" = Summe < Schwelle (db.conjureThreshold), "any" = keins in den Taschen
+--               "each" = mindestens ein erlernter Rang fehlt (spells/rankItems mit gleichem Index)
 ---------------------------------------------------------------------------
 Conjure.WATER = { mode = "sum",
     spells    = { 5504, 5505, 5506, 6127, 10138, 10139, 10140, 37420, 27090 },
@@ -35,7 +36,7 @@ Conjure.FOOD = { mode = "sum",
     spells    = { 587, 597, 990, 6129, 10144, 10145, 28612, 33717 },
     rankItems = { 5349, 1113, 1114, 1487, 8075, 8076, 22895, 22019 },
     items     = { 5349, 1113, 1114, 1487, 8075, 8076, 22895, 22019 } }
-Conjure.GEM = { mode = "any",
+Conjure.GEM = { mode = "each",
     spells    = { 759, 3552, 10053, 10054, 27101 },
     rankItems = { 5514, 5513, 8007, 8008, 22044 },
     items     = { 5514, 5513, 8007, 8008, 22044 } }
@@ -597,6 +598,7 @@ local DEFAULTS = {
     expiryPct    = 10,          -- Warnung vor Ablauf: Restdauer <= x % der Gesamtdauer (5-50)
     expiryAlpha  = 0.5,         -- Warnung vor Ablauf: Zeilen-Transparenz (0.2-1)
     conjureThreshold = 20,      -- Magier: Warnung, wenn gezaubertes Essen/Wasser < x (0 = aus, max. 60)
+    gemEach      = true,        -- Magier: jeden erlernten Manastein prüfen (false: ein beliebiger genügt)
     restockAbove = false,       -- Auffüllen beim Händler: auch über Min. anbieten (alles unter "Auffüllen auf")
     quietRestedSupplies = true, -- Ruhe in Rastgebieten: Vorrats-Zeilen trotzdem zeigen
     chatWarnings = true,        -- Warnungen im Chat anzeigen (nil zählt ebenfalls als an)

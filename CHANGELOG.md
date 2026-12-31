@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Changed
+- Mages: the mana gem reminder now checks every mana gem you have learned, not just whether you carry any. It shows the highest missing gem, and a click conjures it. Untick "Remind for every mana gem" in the Class Buffs tab to be reminded only when you carry none.
 
 ## 1.9.0-beta1 – 2026-12-23
 ### Added

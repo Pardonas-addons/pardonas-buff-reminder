@@ -503,6 +503,7 @@ end
 -- Spell (ID oder Name) für Linksklick, nil = nicht zauberbar
 local function CastSpellFor(e)
     if not db.clickCast then return nil end
+    if e.missRank then return e.castIds[e.missRank] end   -- Manasteine: fehlender Rang
     if e.castIds then return BestCast(e.castIds) end
     if e.variants then
         local v = VariantByKey(e, cdb.lastVariant[e.key])
@@ -755,8 +756,10 @@ function Conjure.Threshold()
 end
 
 -- Item des höchsten erlernten Rangs (Name/Icon der Zeile); nichts erlernt -> erster Rang
+-- Modus "each": Item des fehlenden Rangs (e.missRank)
 function Conjure.RankItem(e)
     local c = e.conj
+    if e.missRank then return c.rankItems[e.missRank] end
     for i = #c.spells, 1, -1 do
         if SpellKnown(c.spells[i]) then
             for j = i, 1, -1 do
@@ -780,6 +783,16 @@ function Conjure.Missing(e)
         n = n + c
     end
     e.count = n
+    e.missRank = nil
+    if e.conj.mode == "each" and db.gemEach ~= false then
+        -- höchster erlernter Rang, der in den Taschen fehlt; count = 0, damit die Zeile "fehlt" zeigt
+        for i = #e.conj.spells, 1, -1 do
+            if SpellKnown(e.conj.spells[i]) and ItemCount(e.conj.rankItems[i]) == 0 then
+                e.missRank, e.count = i, 0
+                return true
+            end
+        end
+    end
     if e.conj.mode == "sum" then
         local t = Conjure.Threshold()
         return t > 0 and n < t
