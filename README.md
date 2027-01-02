@@ -33,13 +33,13 @@ Built for **WoW Forever** (Interface `16001`).
   - Warlock: Demon Skin / Demon Armor (Fel Armor if the game has it)
   - Druid: Mark of the Wild, Thorns
   - Paladin: any aura, any seal, any blessing, Righteous Fury. Any active seal counts, including new WoW Forever seals such as Seal of Fury; learned seals the addon does not list itself also appear in the right-click menu (name and icon from the game).
-  - Shaman: Lightning Shield (Water / Earth Shield if the game has them)
+  - Shaman: Lightning Shield, Water Shield (including WoW Forever's own Water Shield), Earth Shield if the game has it
   - Hunter: any aspect, Trueshot Aura
   - Warrior: Battle Shout (Commanding Shout if the game has it)
   - Death Knight: Horn of Winter (if the game has the class)
   - Situational buffs (e.g. Thorns, Shadowform, Righteous Fury, shouts) are off by default, and so is the Paladin seal (seals only last 30 seconds).
   - Reminders that accept several variants are labeled with a base word and their variants, e.g. "Armor (Frost/Ice/Mage)". Variant labels in the game only list variants the game client knows; variants that do not exist in WoW Forever are left out.
-  - The addon also knows a few spells from later expansions (e.g. Molten Armor, Fel Armor, Water Shield, Earth Shield, Aspect of the Viper, Seal of Blood/Vengeance/Corruption, Commanding Shout, Horn of Winter). They are only checked, labeled and offered if the game client has them.
+  - The addon also knows a few spells from later expansions (e.g. Molten Armor, Fel Armor, the later versions of Water Shield, Earth Shield, Aspect of the Viper, Seal of Blood/Vengeance/Corruption, Commanding Shout, Horn of Winter). They are only checked, labeled and offered if the game client has them.
 - **Weapon imbues and poisons** – Shaman main-hand/off-hand weapon imbues and Rogue main-hand/off-hand poisons. Off-hand checks only apply when an actual weapon is equipped there.
 - **Other buffs (optional, off by default)** – Well Fed (including WoW Forever's "Well Fed XP Boost"), Flask, and Well-Rested (sleeping bag). Minimap tracking (Find Herbs, Find Minerals, Find Treasure and more) is a separate feature, see [Tracking reminder](#optional-and-experimental-features).
 - **Use food and flasks by click** – for the Well Fed and Flask reminders:

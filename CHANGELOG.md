@@ -5,6 +5,8 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
+### Fixed
+- Shamans: WoW Forever's Water Shield counts as an active shield and can be chosen in the right-click menu
 
 ## 1.9.0-beta1 – 2026-12-23
 ### Added

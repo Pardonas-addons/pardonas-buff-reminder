@@ -124,8 +124,9 @@ local CLASS_BUFFS = {
         { key = "shield", level = 8, label = "SHIELD",
           ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, 49280, 49281,
                   52127, 52129, 52131, 52134, 52136, 52138, 24398, 33736, 57960,
+                  408510,   -- Wasserschild von WoW Forever
                   974, 32593, 32594, 49283, 49284 },
-          nameIds = { 324, 52127, 974 } },
+          nameIds = { 324, 52127, 408510, 974 } },
         { key = "imbue_mh", kind = "weapon_mh", level = 10, label = "MH_ENCHANT",
           knownIds = { 8017, 8024, 8033, 8232, 51730 }, icon = 8024 },
         { key = "imbue_oh", kind = "weapon_oh", level = 40, label = "OH_ENCHANT",
@@ -273,7 +274,10 @@ local CAST_DATA = {
     SHAMAN = {
         shield = { variants = {
             { key = "lightning", castIds = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, 49280, 49281 } },
-            { key = "water",     castIds = { 52127, 52129, 52131, 52134, 52136, 52138, 24398, 33736, 57960 } },
+            -- 408510 = Wasserschild von WoW Forever, absichtlich doppelt: an erster Stelle für
+            -- Beschriftung und Namens-Fallback (castIds[1]), an letzter als bevorzugter Zauber (BestCast)
+            { key = "water",     castIds = { 408510, 52127, 52129, 52131, 52134, 52136, 52138, 24398, 33736, 57960,
+                                             408510 } },
             { key = "earth",     castIds = { 974, 32593, 32594, 49283, 49284 } },
         }, menu = true },
         imbue_mh = { variants = SHAMAN_IMBUES, menu = true },
