@@ -47,6 +47,8 @@ ns.OnDB(function(_, newCdb, newAdb) cdb, adb = newCdb, newAdb end)
 --   Profiles.active       : Profile angemeldet
 --   Profiles.loggedIn     : PLAYER_LOGIN abgeschlossen (vorher nur die Tabelle wechseln)
 --   Profiles.applyPending : Anwenden im Kampf aufgeschoben (Profiles.OnCombatEnd)
+--   Profiles.queuedFromCombat : Änderung im Kampf angefragt und von der Lib vorgemerkt; die Lib meldet
+--                           Vormerken und Ausführen selbst, OnChange gibt dann nichts aus
 ---------------------------------------------------------------------------
 function Profiles.On() return Profiles.active == true end
 
@@ -88,9 +90,11 @@ function Profiles.CheckStyle(profile)
 end
 
 -- Nicht im Demo-Modus (Szene, Lauf, Video; auch solange Demo.Restore noch aussteht): die Demo ändert
--- Stil und "Nur Icons" vorübergehend und stellt sie danach im selben Profil wieder her
-function Profiles.CanChange()
+-- Stil und "Nur Icons" vorübergehend und stellt sie danach im selben Profil wieder her.
+-- Löschen läuft auch im Kampf sofort und ohne onChange, zählt also nicht als Vormerkung.
+function Profiles.CanChange(reason)
     if Demo.active or Demo.run or Demo.saved then return false, L.PROFILE_DEMO end
+    if reason ~= "delete" and InCombatLockdown() then Profiles.queuedFromCombat = true end
     return true
 end
 
@@ -99,8 +103,10 @@ end
 function Profiles.OnChange(profile, name)
     ns.SetDB(profile, cdb, adb)
     Profiles.CheckStyle(profile)
+    local queued = Profiles.queuedFromCombat
+    Profiles.queuedFromCombat = nil
     if not Profiles.loggedIn then return end
-    Print(L.PROFILE_CHANGED:format(name))
+    if not queued then Print(L.PROFILE_CHANGED:format(name)) end   -- sonst meldet die Lib
     Profiles.Apply()
 end
 
@@ -131,6 +137,13 @@ end
 -- PLAYER_REGEN_ENABLED
 function Profiles.OnCombatEnd()
     if Profiles.applyPending then Profiles.Apply() end
+    -- Die Lib führt Vorgemerktes einen Frame später aus. Kam danach kein OnChange (abgelehnt oder
+    -- fehlgeschlagen), das Merkzeichen löschen, damit der nächste Wechsel wieder gemeldet wird.
+    if Profiles.queuedFromCombat then
+        C_Timer.After(1, function()
+            if not InCombatLockdown() then Profiles.queuedFromCombat = nil end
+        end)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -174,11 +187,9 @@ function Profiles.Command(msg)
         return
     end
     local result, err = LP:SetProfile(PARDONA_ID, name)
-    if result == "queued" then
-        Print(L.PROFILE_QUEUED:format(name))
-    elseif not result then
+    if not result then
         Print(err)
-    elseif name == current then
+    elseif result ~= "queued" and name == current then   -- "queued": die Lib meldet selbst
         Print(L.PROFILE_CHANGED:format(name))   -- schon aktiv: kein onChange, also hier melden
     end
 end

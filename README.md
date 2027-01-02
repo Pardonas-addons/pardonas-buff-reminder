@@ -29,7 +29,7 @@ Built for **WoW Forever** (Interface `16001`).
 
 - **Class buffs** – per-class reminders, only for spells you have actually learned. Spells you have not learned yet are greyed out in the settings with the level they become available.
   - Priest: Power Word: Fortitude, Inner Fire, Divine Spirit, Shadow Protection, Vampiric Embrace, Shadowform
-  - Mage: Arcane Intellect, armor (Frost/Ice/Mage)
+  - Mage: Arcane Intellect, armor (Frost/Ice/Mage), Amplify/Dampen Magic (off by default)
   - Warlock: Demon Skin / Demon Armor (Fel Armor if the game has it)
   - Druid: Mark of the Wild, Thorns
   - Paladin: any aura, any seal, any blessing, Righteous Fury. Any active seal counts, including new WoW Forever seals such as Seal of Fury; learned seals the addon does not list itself also appear in the right-click menu (name and icon from the game).
@@ -37,7 +37,7 @@ Built for **WoW Forever** (Interface `16001`).
   - Hunter: any aspect, Trueshot Aura
   - Warrior: Battle Shout (Commanding Shout if the game has it)
   - Death Knight: Horn of Winter (if the game has the class)
-  - Situational buffs (e.g. Thorns, Shadowform, Righteous Fury, shouts) are off by default, and so is the Paladin seal (seals only last 30 seconds).
+  - Situational buffs (e.g. Thorns, Amplify/Dampen Magic, Shadowform, Righteous Fury, shouts) are off by default, and so is the Paladin seal (seals only last 30 seconds).
   - Reminders that accept several variants are labeled with a base word and their variants, e.g. "Armor (Frost/Ice/Mage)". Variant labels in the game only list variants the game client knows; variants that do not exist in WoW Forever are left out.
   - The addon also knows a few spells from later expansions (e.g. Molten Armor, Fel Armor, the later versions of Water Shield, Earth Shield, Aspect of the Viper, Seal of Blood/Vengeance/Corruption, Commanding Shout, Horn of Winter). They are only checked, labeled and offered if the game client has them.
 - **Weapon imbues and poisons** – Shaman main-hand/off-hand weapon imbues and Rogue main-hand/off-hand poisons. Off-hand checks only apply when an actual weapon is equipped there.
@@ -57,7 +57,7 @@ Built for **WoW Forever** (Interface `16001`).
 - **Not castable right now (beta)** – reminder lines whose spell cannot be cast right now show why: icon in the color of the missing resource, grey icon for a missing reagent, cooldown countdown. See [Optional and experimental features](#optional-and-experimental-features).
 - **Left-click to cast** – left-click a reminder to cast the missing buff on yourself (highest rank you have learned; single-target version, never the group version such as Prayer of Fortitude or Gift of the Wild).
   - Directly castable: Priest (Fortitude, Inner Fire, Divine Spirit, Shadow Protection, Vampiric Embrace, Shadowform), Mage (Arcane Intellect), Druid (Mark of the Wild, Thorns), Hunter (Trueshot Aura), Death Knight (Horn of Winter).
-  - **"Any" reminders** (Paladin aura/seal/blessing, Hunter aspect, Mage and Warlock armor, Shaman shield and weapon imbues, Warrior shout): the addon remembers per character which variant you used last – either from a spell you cast or from a matching aura you applied yourself – and left-click casts that variant (Greater Blessings are remembered as the matching single-target blessing). Until a variant has been remembered, left-click does nothing.
+  - **"Any" reminders** (Paladin aura/seal/blessing, Hunter aspect, Mage and Warlock armor, Amplify/Dampen Magic, Shaman shield and weapon imbues, Warrior shout): the addon remembers per character which variant you used last – either from a spell you cast or from a matching aura you applied yourself – and left-click casts that variant (Greater Blessings are remembered as the matching single-target blessing). Until a variant has been remembered, left-click does nothing.
   - Not castable: Rogue poisons and Well-Rested. Well Fed and Flask use an item instead (see above).
   - Can be turned off in the settings ("Left-click casts buff", on by default).
 - **Hint line** – in the Pardona and Classic styles, every reminder shows a small second line telling you what a click does: "Left-click: cast · Right-click: mute" when click-to-cast is available, "Left-click: <item> · Right-click: choose" for food and flasks, otherwise "Right-click: mute". With the variant menu on, reminders with variants show "Left-click: cast · Right-click: choose" (or "Right-click: choose variant / mute" until a variant has been remembered).
@@ -76,12 +76,12 @@ Built for **WoW Forever** (Interface `16001`).
   - **Compact** – slim dark bars with a status stripe on the left and "missing" on the right; hints only in the tooltip. The extra option **Icons only** (only available with Compact) shows just the icons side by side; name and hints are in the tooltip.
 - **Pet reminder** – hunters: pet missing, pet dead and "Feed pet" with one-click feeding from your bags (favorites and a food menu); warlocks: demon missing with a choice of demon. See [Optional and experimental features](#optional-and-experimental-features).
 - **Supplies** – warns when you run low on reagents, ammunition, soul shards, pet food or any item you add yourself, and refills them at vendors with one click. See [Optional and experimental features](#optional-and-experimental-features).
-- **Profiles (beta)** – named settings profiles, e.g. one for your main and one for your alts: switch, create, copy, delete and reset them on the Profiles tab, or switch with `/br profile <name>` (handy for macros).
+- **Profiles** – named settings profiles, e.g. one for your main and one for your alts: switch, create, copy, delete and reset them on the Profiles tab, or switch with `/br profile <name>` (handy for macros).
   - All characters use the profile "Default" until you choose another one; your settings from earlier versions are taken over into it once.
   - **In a profile:** the display (position, style, size, opacity, growth direction), sound, chat warnings, group and other general settings, and the on/off switches of the [optional and experimental features](#optional-and-experimental-features).
   - **Stays with each character:** class buffs, supplies, favorites, your buffs and items, wanted elixirs, scrolls and trackings, accepted ranks and muting. The minimap button and the last opened settings tab are account-wide.
   - Profiles cannot be changed during combat: switching, copying and resetting are carried out when combat ends.
-  - Needs LibPardona 1.3.0, which is bundled. Other Pardona addons with an older library do not matter, the newest copy is used.
+  - Needs LibPardona 1.3.1, which is bundled. Other Pardona addons with an older library do not matter, the newest copy is used.
 - **Keybinding** – one key that rebuffs the most urgent reminder, see [Keybinding](#keybinding).
 - **Pardona's Addons entry point** – see [below](#pardonas-addons).
 - **Smart suppression** – no reminders while dead, on a flight path or in a vehicle.
@@ -124,7 +124,7 @@ Right-clicking a reminder opens one window in the selected style:
 
 - **Header** – the reminder's icon and title with a short line below (e.g. "Use an item or mute", the players missing a group buff, or the supply count).
 - **Food in your bags / Flasks** (Well Fed and Flask reminders only, with "Left-click casts buff" on) – one line per matching item: item icon, name, an **XP** badge if the food gives an experience bonus (not shown at max level or with experience gain turned off), the food's category (e.g. Spirit), and the count on the right. The line that left-click on the reminder would use is marked "best choice". Click a line to use the item; hovering shows the highlight and the item tooltip. The star on the right of each line marks or unmarks the item as a favorite – it never uses the item. If nothing matching is in your bags, the section says so.
-- **Cast a variant** (variant menu only: Paladin aura and seal, Hunter aspect, Mage and Warlock armor, Shaman shield and weapon imbues) – one line per learned variant with icon and name; a click casts its highest learned rank and makes it the "last used" variant for left-click. The current one is marked "last used". See [Optional and experimental features](#optional-and-experimental-features).
+- **Cast a variant** (variant menu only: Paladin aura and seal, Hunter aspect, Mage and Warlock armor, Amplify/Dampen Magic, Shaman shield and weapon imbues) – one line per learned variant with icon and name; a click casts its highest learned rank and makes it the "last used" variant for left-click. The current one is marked "last used". See [Optional and experimental features](#optional-and-experimental-features).
 - **Pet food in your bags** ("Feed pet" reminder, with "Left-click casts buff" on) – every item your pet can eat, with icon, name and count; the line left-click would use is marked "best choice". Click a line to feed exactly that item. The stars mark pet food favorites, which are kept separately from your food and flask favorites.
 - **Pet spells** (Pet missing: Call Pet / Revive Pet; Demon missing: every demon you can summon) – one line per learned spell; a click casts it. For warlocks the picked demon becomes your choice for left-click (marked "last used").
 - **Mute** – four buttons side by side: 5 min, 15 min, 60 min, Session.
@@ -183,7 +183,7 @@ While a feature is off, it does nothing at all: no group lines, no group scans, 
   - Rogue poisons: with this feature on, the existing main-hand/off-hand poison reminders work the same way – left-click applies the best poison (or a favorite) from your bags, right-click opens the poison menu. Order: Instant, Deadly, Wound, Crippling, Mind-numbing, highest rank first. Anesthetic Poison is not included.
   - Items are applied with a click macro (`/use item:<id>` followed by `/use 16` or `/use 17`); this is only set up out of combat. Item names and icons come from the game client. The expiry warning covers these enhancements too.
 - **Variant menu on right-click** – for reminders with several equivalent variants, right-click lists every variant you have learned, so you can cast a different one without opening the spellbook.
-  - Covers: Paladin aura and seal, Hunter aspect, Mage armor, Warlock armor, Shaman shield and main-hand/off-hand weapon imbue. Not for Paladin blessings (and not for Warrior shouts).
+  - Covers: Paladin aura and seal, Hunter aspect, Mage armor, Amplify/Dampen Magic, Warlock armor, Shaman shield and main-hand/off-hand weapon imbue. Not for Paladin blessings (and not for Warrior shouts).
   - One line per learned variant with icon and name; a click casts its highest learned rank. The variant left-click currently uses is marked "last used". No favorites/stars.
   - A variant picked in the menu becomes the "last used" variant, so left-click on the reminder casts it from then on. Left-click is unchanged otherwise.
   - The mute buttons stay in the same menu. Needs "Left-click casts buff". Variant lines are secure buttons: they are only shown out of combat (in combat the menu shows the mute buttons only, as for items).
@@ -342,9 +342,9 @@ Spell, item and tracking names as well as standard game texts come from the game
 | `/br item add <item link \| item ID \| name>` | Add an item to Your items (Supplies tab); a name is looked up in your bags and equipped items |
 | `/br item list` / `/br item remove <number>` | List Your items with numbers / remove one |
 | `/br debug`    | Print diagnostic state (reminders, eating detection, group – per group line also the missing players covered by a group cast, the "Group version from" value N and left=group or left=single, style, spell ranks, mute all / quiet in rested areas, not castable right now – switch and the state of the first three visible spell lines: spell ID and ok/reagent/power:<type>/cooldown:<seconds>/blocked, reagent talent – "reagent talent: yes (<spell ID>, id|name)" or "reagent talent: no", custom buffs – switch, number of entries and per entry ID or name, source, present/missing, cooldown seconds ("cooldown <seconds> (hidden)" while the missing line waits for the cooldown) and missing=on/off, expiry=on/off, locale, current profile and number of profiles) and the LibPardona diagnostics: active library copy (MINOR, from which addon, style/menu/diagnostics versions), the copy bundled with Buff Reminder and the library MINOR of each Pardona addon. With a library older than MINOR 6: "Lib diagnostics: not available (Lib < 6)" |
-| `/br profile`  | Show the current profile and the list of profiles (beta) |
-| `/br profile list` | List the profiles, the current one is marked (beta) |
-| `/br profile <name>` | Switch to an existing profile (names may contain spaces; in combat the switch follows when combat ends) (beta) |
+| `/br profile`  | Show the current profile and the list of profiles |
+| `/br profile list` | List the profiles, the current one is marked |
+| `/br profile <name>` | Switch to an existing profile (names may contain spaces; in combat the switch follows when combat ends) |
 | `/br reset`    | Reset the current profile (including the position and the feature switches) and the settings of this character: class buffs, scrolls, trackings, pet options, supply amounts (not in combat). Other profiles stay unchanged |
 
 ## Development

@@ -5,15 +5,16 @@ What changed for players in each version. Handbook: https://pardonas-addons.de/b
 Features marked (beta) are experimental: on in beta versions, off by default in releases. You can switch them on in the settings at any time.
 
 ## Unreleased
-### Fixed
-- Shamans: WoW Forever's Water Shield counts as an active shield and can be chosen in the right-click menu
 
-## 1.9.0-beta1 – 2026-12-23
+## 1.9.0 – 2027-01-02
 ### Added
-- Profiles: a new Profiles tab to switch, create, copy, delete and reset settings profiles. All characters start on "Default", so nothing changes after the update. A profile holds the display, sound, group and other general settings and the beta switches; class buffs, supplies, favorites and other character settings stay with each character.
+- Profiles: a new Profiles tab to switch, create, copy, delete and reset settings profiles. All characters start on "Default", so nothing changes after the update. A profile holds the display, sound, group and other general settings and the feature switches; class buffs, supplies, favorites and other character settings stay with each character.
 - /br profile lists your profiles or switches to one, handy for macros
+- Mages: reminder for Amplify Magic or Dampen Magic, off by default
 ### Changed
 - /br reset now resets the current profile and the settings of this character
+### Fixed
+- Shamans: WoW Forever's Water Shield counts as an active shield and can be chosen in the right-click menu
 
 ## 1.8.1 – 2026-12-22
 ### Added

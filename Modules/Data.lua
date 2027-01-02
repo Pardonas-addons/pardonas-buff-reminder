@@ -73,6 +73,11 @@ local CLASS_BUFFS = {
           ids = { 168, 7300, 7301, 7302, 7320, 10219, 10220, 27124, 43008, 6117, 22782, 22783,
                   27125, 43023, 43024, 30482, 43045, 43046 },
           nameIds = { 168, 7302, 6117, 30482 } },
+        -- Magie dämpfen / Magie verstärken: nur einer der beiden Buffs kann aktiv sein
+        { key = "magicmod", level = 12, label = "MAGIC", defaultOff = true,
+          ids = { 604, 8450, 8451, 10173, 10174, 33944, 43015,
+                  1008, 8455, 10169, 10170, 27130, 33946, 43017 },
+          nameIds = { 604, 1008 } },
         -- Klassen-Verbrauchsgüter (kind "conjure"; Zeile in den Optionen erst, wenn erlernt)
         { key = "mage_water", kind = "conjure", level = 4, hideUnknown = true,
           conj = Conjure.WATER, knownIds = Conjure.WATER.spells },
@@ -220,6 +225,10 @@ local CAST_DATA = {
             { key = "ice",    castIds = { 7302, 7320, 10219, 10220, 27124, 43008 } },
             { key = "mage",   castIds = { 6117, 22782, 22783, 27125, 43023, 43024 } },
             { key = "molten", castIds = { 30482, 43045, 43046 } },
+        }, menu = true },
+        magicmod = { variants = {
+            { key = "amplify", castIds = { 1008, 8455, 10169, 10170, 27130, 33946, 43017 } },
+            { key = "dampen",  castIds = { 604, 8450, 8451, 10173, 10174, 33944, 43015 } },
         }, menu = true },
         mage_water = { castIds = Conjure.WATER.spells },
         mage_food  = { castIds = Conjure.FOOD.spells },
